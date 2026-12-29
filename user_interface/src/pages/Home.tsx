@@ -1,20 +1,55 @@
 
 import { useState, useRef } from "react";
+import type { ChangeEvent } from "react";
 import PatientPriorityList from "../components/PatientPriorityList";
 import PatientGraph from "../components/PatientGraph";
-import type { Patient } from "../types";
-import patientResponse from "../test_data/patient_response.json";
+import type { Patient, ScanResponse } from "../types";
+import { scanDatabase } from "../service/api";
 
 export default function Home() {
-    const patients = patientResponse.patients as Patient[];
+    const [file, setFile] = useState<File | null>(null);
+    const [scanResult, setScanResult] = useState<ScanResponse | null>(null);
 
-    const [selectedPatientId, setSelectedPatientId] =
-        useState(patients[0]?.id ?? "");
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    const [selectedPatientId, setSelectedPatientId] = useState("");
 
     const [resolvedPatientIds, setResolvedPatientIds] =
         useState<string[]>([]);
 
     const graphRef = useRef<HTMLDivElement>(null);
+
+    const patients : Patient[] = scanResult?.patients ?? [];
+    function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+        const selectedFile = e.target.files?.[0] ?? null;
+        setFile(selectedFile);
+        setError("");
+    }
+
+    async function handleScan() {
+        if (!file) {
+            setError("Please select an Excel file first.");
+            return;
+        }
+
+        setLoading(true);
+        setError("");
+
+        try {
+            const result = await scanDatabase(file);
+
+            setScanResult(result);
+            setSelectedPatientId(result.patients[0]?.id ?? "");
+            setResolvedPatientIds([]);
+        } catch (err) {
+            setError(
+                err instanceof Error ? err.message : "Database scan failed."
+            );
+        } finally {
+            setLoading(false);
+        }
+    }
 
     function handleSelectPatient(id: string) {
         setSelectedPatientId(id);
@@ -37,8 +72,34 @@ export default function Home() {
 
     return (
         <main>
-            <h1>Provider Dashboard</h1>
+            <h1>Healthcare Provider Dashboard</h1>
             <p>Monitor patient check-ins and alerts.</p>
+
+            <section>
+                <h2>Scan Database</h2>
+                <input
+                    type="file"
+                    accept=".xlsx,.xls"
+                    onChange={handleFileChange}
+                />
+
+                <button
+                    type="button"
+                    onClick={handleScan}
+                    disabled={!file || loading}
+                >
+                    {loading ? "Scanning..." : "Scan Database"}
+                </button>
+
+                {file && <p>Selected: {file.name}</p>}
+                {error && <p style={{ color: "red" }}>{error}</p>}
+            </section>
+
+            {scanResult && (
+                <>
+                    <p>
+                        Successfully scanned {patients.length} patients.
+                    </p>
 
             <PatientPriorityList
                 patients={patients}
@@ -55,6 +116,8 @@ export default function Home() {
                     onSelectPatient={setSelectedPatientId}
                 />
             </div>
+            </>
+        )}
         </main>
     );
 }

@@ -24,7 +24,11 @@ export type Patient = {
     alertReason: string;
     alertTypes: string[];
 };
+
 export type ScanResponse = {
     status: "ok";
+    tables: string[];
+    baselines: Record<string, unknown>[];
+    alert_decisions: Record<string, unknown>[];
     patients: Patient[];
 };
