@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Mindstride Patient Notification</title>
+</head>
+
+<body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;padding:20px;color:#1e293b;">
+
+<div style="max-width:620px;margin:auto;background:white;border-radius:12px;overflow:hidden;">
+
+    <div style="background:#115e59;color:white;padding:24px;">
+
+        <h1 style="margin:0;">Mindstride</h1>
+
+        <p style="margin:8px 0 0;">
+            Care Team | Patient Monitoring
+        </p>
+
+    </div>
+
+    <div style="background:$priority_color;color:white;padding:14px 24px;font-weight:bold;">
+
+        &#9679; $priority | $message_label
+
+    </div>
+
+    <div style="padding:24px;">
+
+        <h1 style="margin:0 0 6px;">
+            $patient_id
+        </h1>
+
+        <p style="color:#64748b;margin-top:0;">
+            Latest check-in: $latest_day
+        </p>
+
+        <p>Hello Healthcare Provider,</p>
+
+        $follow_up
+
+        <div style="background:#f0fdfa;border-left:4px solid #115e59;padding:15px;margin:16px 0;">
+
+            <strong>$summary_heading</strong>
+
+            <p style="line-height:1.5;margin-bottom:0;">
+                $summary
+            </p>
+
+        </div>
+
+        <h2 style="font-size:18px;">
+            $reason_heading
+        </h2>
+
+        <p style="color:#475569;font-size:14px;">
+            $alert_reason
+        </p>
+
+        $alert_events
+
+        <h2 style="font-size:18px;margin-top:24px;">
+            Latest check-in | $latest_day
+        </h2>
+
+        <p style="color:#64748b;font-size:13px;">
+            These values may differ from those on the alert dates.
+        </p>
+
+        <table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px;">
+
+            <thead>
+
+                <tr style="background:#f1f5f9;">
+
+                    <th style="padding:10px;">Metric</th>
+                    <th>Usual</th>
+                    <th>Latest</th>
+                    <th>Change</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                $latest_rows
+
+            </tbody>
+
+        </table>
+
+        <p>
+            <strong>Latest reported symptom text:</strong>
+            $latest_symptoms
+        </p>
+
+        <div style="background:#f8fafc;padding:12px;border-radius:6px;margin:18px 0;">
+
+            <strong>Missing information</strong>
+
+            <p style="font-size:13px;color:#475569;">
+                $missing_fields
+            </p>
+
+        </div>
+
+        <hr style="border:0;border-top:1px solid #e2e8f0;">
+
+        <p style="font-size:11px;color:#64748b;">
+            $disclaimer
+        </p>
+
+    </div>
+
+</div>
+
+</body>
+
+</html>
