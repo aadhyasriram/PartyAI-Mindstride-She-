@@ -1,24 +1,38 @@
-import { useState } from "react";
-import { scanDatabase } from "../service/api";
+
+import { useState, useRef } from "react";
+import PatientPriorityList from "../components/PatientPriorityList";
 import PatientGraph from "../components/PatientGraph";
+import type { Patient } from "../types";
+import patientResponse from "../test_data/patient_response.json";
 
 export default function Home() {
-    const [loading, setLoading] = useState(false);
-    const [results, setResults] = useState<any>(null);
-    const [error, setError] = useState("");
+    const patients = patientResponse.patients as Patient[];
 
-    async function handleScan() {
-        setLoading(true);
-        setError("");
+    const [selectedPatientId, setSelectedPatientId] =
+        useState(patients[0]?.id ?? "");
 
-        try {
-            const data = await scanDatabase();
-            setResults(data);
-        } catch (err) {
-            setError("Unable to scan database.");
-        } finally {
-            setLoading(false);
-        }
+    const [resolvedPatientIds, setResolvedPatientIds] =
+        useState<string[]>([]);
+
+    const graphRef = useRef<HTMLDivElement>(null);
+
+    function handleSelectPatient(id: string) {
+        setSelectedPatientId(id);
+
+        setTimeout(() => {
+            graphRef.current?.scrollIntoView({
+                behavior: "smooth",
+                block: "start",
+            });
+        }, 50);
+    }
+
+    function handleResolvePatient(id: string) {
+        setResolvedPatientIds((previous) =>
+            previous.includes(id)
+                ? previous.filter((patientId) => patientId !== id)
+                : [...previous, id]
+        );
     }
 
     return (
@@ -26,16 +40,21 @@ export default function Home() {
             <h1>Provider Dashboard</h1>
             <p>Monitor patient check-ins and alerts.</p>
 
-            <button onClick={handleScan} disabled={loading}>
-                {loading ? "Scanning..." : "Scan Database"}
-            </button>
+            <PatientPriorityList
+                patients={patients}
+                selectedPatientId={selectedPatientId}
+                onSelectPatient={handleSelectPatient}
+                resolvedPatientIds={resolvedPatientIds}
+                onResolvePatient={handleResolvePatient}
+            />
 
-            {error && <p>{error}</p>}
-
-            {results && (
-                <pre>{JSON.stringify(results, null, 2)}</pre>
-            )}
-            <PatientGraph />
+            <div ref={graphRef} style={{ scrollMarginTop: "20px" }}>
+                <PatientGraph
+                    patients={patients}
+                    selectedPatientId={selectedPatientId}
+                    onSelectPatient={setSelectedPatientId}
+                />
+            </div>
         </main>
     );
 }

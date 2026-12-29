@@ -10,116 +10,57 @@ import {
     ResponsiveContainer,
 } from "recharts";
 
-// 1. Define the types of measurements
-type Metric = "mood" | "pain" | "sleep";
+import type { Metric, Patient } from "../types";
 
-type CheckIn = {
-    day: string;
-    mood: number | null;
-    pain: number | null;
-    sleep: number | null;
+type Props = {
+    patients: Patient[];
+    selectedPatientId: string;
+    onSelectPatient: (id: string) => void;
 };
 
-type Patient = {
-    id: string;
-    lastCheckIn: string;
-    status: "Emergency" | "High" | "No alert" | "Incomplete";
-    baseline: {
-        mood: number;
-        pain: number;
-        sleep: number;
-    };
-    checkIns: CheckIn[];
-    alertReason: string;
-};
-
-// 2. Temporary mock patient data
-// Replace these values with real backend data later.
-const patients: Patient[] = [
-    {
-        id: "P001",
-        lastCheckIn: "Day 7",
-        status: "High",
-        baseline: {
-            mood: 7,
-            pain: 2,
-            sleep: 8,
-        },
-        checkIns: [
-            { day: "Day 1", mood: 8, pain: 2, sleep: 8 },
-            { day: "Day 2", mood: 7, pain: 2, sleep: 8 },
-            { day: "Day 3", mood: 7, pain: 3, sleep: 7 },
-            { day: "Day 4", mood: 6, pain: 4, sleep: 7 },
-            { day: "Day 5", mood: 5, pain: 5, sleep: 6 },
-            { day: "Day 6", mood: 4, pain: 6, sleep: 5 },
-            { day: "Day 7", mood: 3, pain: 7, sleep: 4 },
-        ],
-        alertReason:
-            "Mood has declined from the patient's usual level. Pain has also increased.",
-    },
-    {
-        id: "P002",
-        lastCheckIn: "Day 7",
-        status: "No alert",
-        baseline: {
-            mood: 7,
-            pain: 2,
-            sleep: 8,
-        },
-        checkIns: [
-            { day: "Day 1", mood: 7, pain: 2, sleep: 8 },
-            { day: "Day 2", mood: 7, pain: 2, sleep: 8 },
-            { day: "Day 3", mood: 8, pain: 2, sleep: 7 },
-            { day: "Day 4", mood: 7, pain: 3, sleep: 8 },
-            { day: "Day 5", mood: 7, pain: 2, sleep: 8 },
-            { day: "Day 6", mood: 6, pain: 2, sleep: 7 },
-            { day: "Day 7", mood: 7, pain: 2, sleep: 8 },
-        ],
-        alertReason: "No alert was triggered.",
-    },
-];
-
-// 3. Configuration for each graph
 const metricConfig = {
     mood: {
         title: "Mood",
-        unit: "/ 10",
+        description: "Mood",
+        unit: "/10",
         min: 0,
         max: 10,
-        description: "Mood score",
     },
     pain: {
         title: "Pain",
-        unit: "/ 10",
+        description: "Pain",
+        unit: "/10",
         min: 0,
         max: 10,
-        description: "Pain score",
     },
     sleep: {
         title: "Sleep",
+        description: "Sleep",
         unit: "hours",
         min: 0,
         max: 12,
-        description: "Hours of sleep",
     },
 };
 
-export default function PatientGraph() {
-    // 4. Track the selected patient and measurement
-    const [selectedPatientId, setSelectedPatientId] =
-        useState("P001");
+export default function PatientGraph({
+    patients,
+    selectedPatientId,
+    onSelectPatient,
+}: Props) {
 
     const [selectedMetric, setSelectedMetric] =
         useState<Metric>("mood");
 
-    // 5. Find the selected patient
     const patient = patients.find(
         (p) => p.id === selectedPatientId
-    )!;
+    );
+
+    if (!patient) {
+        return <p>No patient data available.</p>;
+    }
 
     const config = metricConfig[selectedMetric];
 
-    // 6. Get the baseline and latest recorded measurement
     const baseline = patient.baseline[selectedMetric];
 
     const recordedValues = patient.checkIns
@@ -132,11 +73,12 @@ export default function PatientGraph() {
             : null;
 
     const difference =
-        latest !== null ? latest - baseline : null;
+        latest !== null && baseline !== null
+            ? latest - baseline
+            : null;
 
-    // 7. Prepare data for Recharts
     const graphData = patient.checkIns.map((checkIn) => ({
-        day: checkIn.day,
+        date: checkIn.date,
         actual: checkIn[selectedMetric],
         baseline: baseline,
     }));
@@ -144,9 +86,9 @@ export default function PatientGraph() {
     return (
         <div style={{ maxWidth: "900px", margin: "30px auto" }}>
 
-            {/* PATIENT SELECTOR */}
             <h2>Patient Progression</h2>
 
+            {/* PATIENT SELECTOR */}
             <label htmlFor="patient-select">
                 Select patient:
             </label>
@@ -155,7 +97,7 @@ export default function PatientGraph() {
                 id="patient-select"
                 value={selectedPatientId}
                 onChange={(e) =>
-                    setSelectedPatientId(e.target.value)
+                    onSelectPatient(e.target.value)
                 }
                 style={{
                     display: "block",
@@ -174,17 +116,25 @@ export default function PatientGraph() {
             {/* PATIENT INFORMATION */}
             <div style={{ marginBottom: "25px" }}>
                 <h3>{patient.id}</h3>
+
                 <p>Last check-in: {patient.lastCheckIn}</p>
+
                 <p>
                     Alert status: <strong>{patient.status}</strong>
                 </p>
+
                 <p>
                     Available check-ins: {patient.checkIns.length}
                 </p>
             </div>
 
             {/* MEASUREMENT TABS */}
-            <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
+            <div style={{
+                display: "flex",
+                gap: "10px",
+                marginBottom: "20px",
+                flexWrap: "wrap",
+            }}>
                 {(["mood", "pain", "sleep"] as Metric[]).map(
                     (metric) => (
                         <button
@@ -219,7 +169,7 @@ export default function PatientGraph() {
                     <LineChart data={graphData}>
                         <CartesianGrid strokeDasharray="3 3" />
 
-                        <XAxis dataKey="day" />
+                        <XAxis dataKey="date" />
 
                         <YAxis
                             domain={[config.min, config.max]}
@@ -260,7 +210,9 @@ export default function PatientGraph() {
 
                 <p>
                     Usual level: <strong>
-                        {baseline} {config.unit}
+                        {baseline !== null
+                            ? `${baseline} ${config.unit}`
+                            : "Unavailable"}
                     </strong>
                 </p>
 
@@ -275,7 +227,7 @@ export default function PatientGraph() {
                 <p>
                     Difference from baseline: <strong>
                         {difference !== null
-                            ? `${difference > 0 ? "+" : ""}${difference} ${config.unit}`
+                            ? `${difference > 0 ? "+" : ""}${difference.toFixed(2)} ${config.unit}`
                             : "Cannot calculate"}
                     </strong>
                 </p>
@@ -289,10 +241,16 @@ export default function PatientGraph() {
                 borderRadius: "8px",
             }}>
                 <h3>Alert explanation</h3>
-                <p>{patient.alertReason}</p>
+                <p>
+                    {patient.alertReason || "No alert explanation available."}
+                </p>
             </div>
 
-            <p style={{ fontSize: "12px", color: "#777", marginTop: "20px" }}>
+            <p style={{
+                fontSize: "12px",
+                color: "#777",
+                marginTop: "20px",
+            }}>
                 Hackathon prototype. Not a medical device. It gives no
                 medical advice and uses made-up data only.
             </p>
