@@ -24,3 +24,7 @@ export type Patient = {
     alertReason: string;
     alertTypes: string[];
 };
+export type ScanResponse = {
+    status: "ok";
+    patients: Patient[];
+};

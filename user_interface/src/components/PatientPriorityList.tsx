@@ -96,7 +96,7 @@ export default function PatientPriorityList({
                                         ? "#16a34a"
                                         : statusColors[patient.status],
                                 }}>
-                                    {resolved ? "Resolved" : patient.status}
+                                    {resolved ? "Resolve" : patient.status}
                                 </strong>
                             </div>
 
@@ -129,7 +129,7 @@ export default function PatientPriorityList({
                                     color: resolved ? "#334155" : "white",
                                 }}
                             >
-                                {resolved ? "Reopen" : "Resolved"}
+                                {resolved ? "Reopen" : "Resolve"}
                             </button>
                         )}
                     </div>
