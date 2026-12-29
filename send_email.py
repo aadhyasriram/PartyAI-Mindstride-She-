@@ -105,7 +105,7 @@ def load_patients(url=None):
 
     else:
         with open(
-            folder / "sample_data.json",
+            folder / "patient_response.json",
             encoding="utf-8"
         ) as file:
             payload = json.load(file)
