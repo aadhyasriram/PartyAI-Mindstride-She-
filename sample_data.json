@@ -1,71 +1,640 @@
 
-[
+{
+  "status": "ok",
+  "patients": [
     {
-        "patient_id": 1,
-        "patient_name": "001",
-        "provider_name": "Nurse Morgan",
-        "day": 7,
-        "alert": true,
-        "priority": "high",
-        "usual_mood": 4,
-        "current_mood": 2,
-        "usual_pain": 3,
-        "current_pain": 7,
-        "usual_sleep": 8,
-        "current_sleep": 5,
-        "symptoms": ["Headache", "Fatigue"],
-        "emergency": false,
-        "missing_fields": []
+      "alertReason": "",
+      "alertTypes": [],
+      "baseline": {
+        "mood": 3.67,
+        "pain": 2.67,
+        "sleep": 7.17
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 4.0,
+          "pain": 3.0,
+          "sleep": 7.0,
+          "symptoms": "Stiff knee"
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 4.0,
+          "pain": 3.0,
+          "sleep": 7.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 3.0,
+          "pain": 2.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 4.0,
+          "pain": 3.0,
+          "sleep": 6.5,
+          "symptoms": "Stiff knee"
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 4.0,
+          "pain": 2.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 4.0,
+          "pain": 2.0,
+          "sleep": 7.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 5.0,
+          "pain": 1.0,
+          "sleep": 7.5,
+          "symptoms": null
+        }
+      ],
+      "id": "P001",
+      "lastCheckIn": "2026-12-07",
+      "status": "No alert"
     },
     {
-        "patient_id": 2,
-        "patient_name": "002",
-        "provider_name": "Nurse Morgan",
-        "day": 7,
-        "alert": true,
-        "priority": "urgent",
-        "usual_mood": 4,
-        "current_mood": 1,
-        "usual_pain": 2,
-        "current_pain": 9,
-        "usual_sleep": 8,
-        "current_sleep": 3,
-        "symptoms": ["Difficulty breathing"],
-        "emergency": true,
-        "missing_fields": []
+      "alertReason": "",
+      "alertTypes": [],
+      "baseline": {
+        "mood": 3.33,
+        "pain": 4.33,
+        "sleep": 6.5
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 3.0,
+          "pain": 5.0,
+          "sleep": 6.0,
+          "symptoms": "Lower back ache"
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 3.0,
+          "pain": 4.0,
+          "sleep": 6.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 4.0,
+          "pain": 4.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 4.0,
+          "pain": 3.0,
+          "sleep": 7.0,
+          "symptoms": "Less ache"
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 5.0,
+          "pain": 2.0,
+          "sleep": 7.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 4.0,
+          "pain": 2.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 5.0,
+          "pain": 2.0,
+          "sleep": 7.5,
+          "symptoms": null
+        }
+      ],
+      "id": "P002",
+      "lastCheckIn": "2026-12-07",
+      "status": "No alert"
     },
     {
-        "patient_id": 3,
-        "patient_name": "003",
-        "provider_name": "Nurse Morgan",
-        "day": 7,
-        "alert": true,
-        "priority": "moderate",
-        "usual_mood": 4,
-        "current_mood": 3,
-        "usual_pain": 2,
-        "current_pain": 3,
-        "usual_sleep": 8,
-        "current_sleep": null,
-        "symptoms": ["Fatigue"],
-        "emergency": false,
-        "missing_fields": ["sleep"]
+      "alertReason": "2026-12-05: pain alert; 2026-12-06: pain alert",
+      "alertTypes": [
+        "pain"
+      ],
+      "baseline": {
+        "mood": 4.0,
+        "pain": 2.0,
+        "sleep": 7.0
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 4.0,
+          "pain": 2.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 4.0,
+          "pain": 2.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 4.0,
+          "pain": 2.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 3.0,
+          "pain": 4.0,
+          "sleep": 6.5,
+          "symptoms": "Calf feels tight"
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 3.0,
+          "pain": 6.0,
+          "sleep": 6.0,
+          "symptoms": "Swelling and throbbing in left leg"
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 3.0,
+          "pain": 6.0,
+          "sleep": 6.0,
+          "symptoms": "Leg still swollen"
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 3.0,
+          "pain": 4.0,
+          "sleep": 6.5,
+          "symptoms": "Swelling going down"
+        }
+      ],
+      "id": "P003",
+      "lastCheckIn": "2026-12-07",
+      "status": "High"
     },
     {
-        "patient_id": 4,
-        "patient_name": "004",
-        "provider_name": "Nurse Morgan",
-        "day": 7,
-        "alert": false,
-        "priority": "low",
-        "usual_mood": 4,
-        "current_mood": 4,
-        "usual_pain": 2,
-        "current_pain": 2,
-        "usual_sleep": 8,
-        "current_sleep": 8,
-        "symptoms": [],
-        "emergency": false,
-        "missing_fields": []
+      "alertReason": "",
+      "alertTypes": [],
+      "baseline": {
+        "mood": 3.0,
+        "pain": 3.0,
+        "sleep": 6.0
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 3.0,
+          "pain": 3.0,
+          "sleep": 6.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 3.0,
+          "pain": 3.0,
+          "sleep": 6.0,
+          "symptoms": "Light headache"
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 3.0,
+          "pain": 3.0,
+          "sleep": 6.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 3.0,
+          "pain": 5.0,
+          "sleep": 5.0,
+          "symptoms": "Headache"
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 3.0,
+          "pain": 5.0,
+          "sleep": 5.0,
+          "symptoms": "Headache"
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 3.0,
+          "pain": 5.0,
+          "sleep": 5.5,
+          "symptoms": "Headache"
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 3.0,
+          "pain": 3.0,
+          "sleep": 6.0,
+          "symptoms": null
+        }
+      ],
+      "id": "P004",
+      "lastCheckIn": "2026-12-07",
+      "status": "No alert"
+    },
+    {
+      "alertReason": "2026-12-05: mood alert; 2026-12-05: sleep alert; 2026-12-06: mood alert",
+      "alertTypes": [
+        "mood",
+        "sleep"
+      ],
+      "baseline": {
+        "mood": 4.0,
+        "pain": 1.0,
+        "sleep": 7.33
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 4.0,
+          "pain": 1.0,
+          "sleep": 7.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 4.0,
+          "pain": 1.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 4.0,
+          "pain": 1.0,
+          "sleep": 7.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 3.0,
+          "pain": 1.0,
+          "sleep": 4.5,
+          "symptoms": "Not sleeping well"
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 2.0,
+          "pain": 1.0,
+          "sleep": 4.5,
+          "symptoms": "Feel low, not eating much"
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 2.0,
+          "pain": 1.0,
+          "sleep": 5.0,
+          "symptoms": "Still low"
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 3.0,
+          "pain": 1.0,
+          "sleep": 6.5,
+          "symptoms": "A bit better"
+        }
+      ],
+      "id": "P005",
+      "lastCheckIn": "2026-12-07",
+      "status": "High"
+    },
+    {
+      "alertReason": "",
+      "alertTypes": [],
+      "baseline": {
+        "mood": 3.0,
+        "pain": 7.33,
+        "sleep": 6.17
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 3.0,
+          "pain": 7.0,
+          "sleep": 6.0,
+          "symptoms": "Usual pain"
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 3.0,
+          "pain": 7.0,
+          "sleep": 6.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 3.0,
+          "pain": 8.0,
+          "sleep": 6.5,
+          "symptoms": "Usual pain"
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 3.0,
+          "pain": 7.0,
+          "sleep": 6.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 3.0,
+          "pain": 8.0,
+          "sleep": 6.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 3.0,
+          "pain": 8.0,
+          "sleep": 6.0,
+          "symptoms": "Usual pain"
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 3.0,
+          "pain": 7.0,
+          "sleep": 6.5,
+          "symptoms": null
+        }
+      ],
+      "id": "P006",
+      "lastCheckIn": "2026-12-07",
+      "status": "No alert"
+    },
+    {
+      "alertReason": "2026-12-06: pain alert",
+      "alertTypes": [
+        "pain"
+      ],
+      "baseline": {
+        "mood": 4.0,
+        "pain": 4.0,
+        "sleep": 6.5
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 4.0,
+          "pain": 4.0,
+          "sleep": 6.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 4.0,
+          "pain": 4.0,
+          "sleep": 6.5,
+          "symptoms": "Hip is sore"
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 4.0,
+          "pain": 4.0,
+          "sleep": 6.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 4.0,
+          "pain": 4.0,
+          "sleep": 6.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 4.0,
+          "pain": null,
+          "sleep": 6.0,
+          "symptoms": "Didn\u2019t want to give a number today"
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 4.0,
+          "pain": 7.0,
+          "sleep": 6.0,
+          "symptoms": "Hip very sore after walking"
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 4.0,
+          "pain": 5.0,
+          "sleep": 6.5,
+          "symptoms": "Hip is sore"
+        }
+      ],
+      "id": "P007",
+      "lastCheckIn": "2026-12-07",
+      "status": "High"
+    },
+    {
+      "alertReason": "2026-12-06: sleep alert",
+      "alertTypes": [
+        "sleep"
+      ],
+      "baseline": {
+        "mood": 3.33,
+        "pain": 1.0,
+        "sleep": 7.0
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 3.0,
+          "pain": 1.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 3.0,
+          "pain": 1.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 4.0,
+          "pain": 1.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 3.0,
+          "pain": 1.0,
+          "sleep": 4.5,
+          "symptoms": "Woke up a lot"
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 3.0,
+          "pain": 1.0,
+          "sleep": 4.0,
+          "symptoms": "Woke up a lot"
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 3.0,
+          "pain": 1.0,
+          "sleep": 6.0,
+          "symptoms": null
+        }
+      ],
+      "id": "P008",
+      "lastCheckIn": "2026-12-07",
+      "status": "High"
+    },
+    {
+      "alertReason": "Baseline incomplete for mood; 2026-12-02: mood value missing",
+      "alertTypes": [],
+      "baseline": {
+        "mood": null,
+        "pain": 5.33,
+        "sleep": 6.17
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 4.0,
+          "pain": 5.0,
+          "sleep": 6.0,
+          "symptoms": "Back is sore"
+        },
+        {
+          "date": "2026-12-02",
+          "mood": null,
+          "pain": 5.0,
+          "sleep": 6.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 4.0,
+          "pain": 6.0,
+          "sleep": 6.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 2.0,
+          "pain": 6.0,
+          "sleep": 6.0,
+          "symptoms": "Tired of the pain"
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 3.0,
+          "pain": 6.0,
+          "sleep": 6.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 4.0,
+          "pain": 5.0,
+          "sleep": 6.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 4.0,
+          "pain": 5.0,
+          "sleep": 6.5,
+          "symptoms": null
+        }
+      ],
+      "id": "P009",
+      "lastCheckIn": "2026-12-07",
+      "status": "Incomplete"
+    },
+    {
+      "alertReason": "2026-12-02: emergency word(s): fainted",
+      "alertTypes": [
+        "emergency"
+      ],
+      "baseline": {
+        "mood": 3.0,
+        "pain": 4.0,
+        "sleep": 7.0
+      },
+      "checkIns": [
+        {
+          "date": "2026-12-01",
+          "mood": 3.0,
+          "pain": 4.0,
+          "sleep": 7.0,
+          "symptoms": "Headache"
+        },
+        {
+          "date": "2026-12-02",
+          "mood": 3.0,
+          "pain": 4.0,
+          "sleep": 7.0,
+          "symptoms": "Fainted in the kitchen this morning"
+        },
+        {
+          "date": "2026-12-03",
+          "mood": 3.0,
+          "pain": 4.0,
+          "sleep": 7.0,
+          "symptoms": "Headache"
+        },
+        {
+          "date": "2026-12-04",
+          "mood": 3.0,
+          "pain": 4.0,
+          "sleep": 7.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-05",
+          "mood": 4.0,
+          "pain": 3.0,
+          "sleep": 7.0,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-06",
+          "mood": 4.0,
+          "pain": 3.0,
+          "sleep": 7.5,
+          "symptoms": null
+        },
+        {
+          "date": "2026-12-07",
+          "mood": 4.0,
+          "pain": 2.0,
+          "sleep": 7.5,
+          "symptoms": null
+        }
+      ],
+      "id": "P010",
+      "lastCheckIn": "2026-12-07",
+      "status": "Emergency"
     }
-]
+  ]
+}
