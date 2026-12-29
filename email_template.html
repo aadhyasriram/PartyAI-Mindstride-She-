@@ -1,0 +1,89 @@
+
+<!DOCTYPE html>
+<html>
+<body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;padding:25px;">
+
+<div style="max-width:620px;margin:auto;background:white;border-radius:14px;overflow:hidden;color:#1e293b;">
+
+    <div style="background:#115e59;color:white;padding:25px;">
+        <h1 style="margin:0;">Mindstride</h1>
+        <p style="margin-bottom:0;">Care Team | Patient Monitoring</p>
+    </div>
+
+    <div style="background:$priority_color;color:white;padding:14px 25px;font-weight:bold;">
+        &#9679; $priority PRIORITY # for the record, the patient's check-in is flagged as $priority priority, to change after the api endpoints are defined
+    </div>
+
+    <div style="padding:25px;">
+
+        <p style="color:#64748b;font-size:12px;">
+            DAILY CHECK-IN ALERT | DAY $day
+        </p>
+
+        <h1 style="margin:10px 0;">$patient_name</h1>
+        <p style="color:#64748b;">Patient ID: $patient_id</p>
+
+        <hr style="border:0;border-top:1px solid #e2e8f0;">
+
+        <p>Hello $provider_name,</p>
+
+        <p>The following changes were identified in your patient's latest check-in compared with their usual levels.</p>
+
+        <h3>Check-in comparison</h3>
+
+        <table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px;" cellpadding="12">
+
+            <tr style="background:#f1f5f9;">
+                <th>Metric</th>
+                <th>Usual</th>
+                <th>Today</th>
+                <th>Change</th>
+            </tr>
+
+            <tr style="border-bottom:1px solid #e2e8f0;">
+                <td>Mood</td>
+                <td>$usual_mood</td>
+                <td>$current_mood</td>
+                <td style="color:$mood_color;font-weight:bold;">$mood_change</td>
+            </tr>
+
+            <tr style="border-bottom:1px solid #e2e8f0;">
+                <td>Pain</td>
+                <td>$usual_pain</td>
+                <td>$current_pain</td>
+                <td style="color:$pain_color;font-weight:bold;">$pain_change</td>
+            </tr>
+
+            <tr>
+                <td>Sleep</td>
+                <td>$usual_sleep</td>
+                <td>$current_sleep</td>
+                <td style="color:$sleep_color;font-weight:bold;">$sleep_change</td>
+            </tr>
+
+        </table>
+
+        <div style="background:#f1f5f9;padding:18px;border-radius:8px;margin:20px 0;">
+            <strong>Reported symptoms</strong>
+            <p>$symptoms</p>
+        </div>
+
+        <div style="background:#f0fdfa;border-left:4px solid #115e59;padding:18px;margin:20px 0;">
+            <strong>Patient summary</strong>
+            <p>$summary</p>
+        </div>
+
+        <p style="color:#64748b;font-size:13px;">
+            Missing information: $missing_fields
+        </p>
+
+        <hr style="border:0;border-top:1px solid #e2e8f0;">
+
+        <p style="font-size:11px;color:#64748b;">
+            Hackathon prototype. Not a medical device. It gives no medical advice and uses made-up data only.
+        </p>
+
+    </div>
+</div>
+</body>
+</html>
