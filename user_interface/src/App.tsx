@@ -1,14 +1,6 @@
+import Home from "./pages/Home";
 function App() {
-    return (
-        <div>
-            <h1>Signal</h1>
-            <p>Healthcare Provider Dashboard</p>
-
-            <button onClick={() => alert("Scan button clicked!")}>
-                Scan Database
-            </button>
-        </div>
-    );
+    return <Home />;
 }
 
 export default App;
