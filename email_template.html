@@ -4,112 +4,197 @@
 
 <head>
     <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mindstride Patient Notification</title>
 </head>
 
-<body style="margin:0;background:#f1f5f9;font-family:Arial,sans-serif;padding:20px;color:#1e293b;">
+<body style="margin:0;padding:20px;background:#eef2f6;font-family:Arial,sans-serif;color:#1e293b;line-height:1.6;">
 
-<div style="max-width:620px;margin:auto;background:white;border-radius:12px;overflow:hidden;">
+<div style="max-width:640px;margin:auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
 
-    <div style="background:#115e59;color:white;padding:24px;">
+    <div style="background:#115e59;color:white;padding:26px;">
 
-        <h1 style="margin:0;">Mindstride</h1>
+        <h1 style="margin:0;font-size:30px;letter-spacing:-1px;">
+            Mindstride
+        </h1>
 
-        <p style="margin:8px 0 0;">
-            Care Team | Patient Monitoring
+        <p style="margin:5px 0 0;color:#ccfbf1;font-size:11px;letter-spacing:1.5px;">
+            CARE TEAM | PATIENT MONITORING
         </p>
 
     </div>
 
-    <div style="background:$priority_color;color:white;padding:14px 24px;font-weight:bold;">
+    <div style="background:$priority_color;color:white;padding:13px 26px;font-size:14px;font-weight:bold;letter-spacing:0.5px;">
 
         &#9679; $priority | $message_label
 
     </div>
 
-    <div style="padding:24px;">
+    <div style="padding:26px;">
 
-        <h1 style="margin:0 0 6px;">
-            $patient_id
-        </h1>
+        <table style="width:100%;border-collapse:collapse;">
 
-        <p style="color:#64748b;margin-top:0;">
-            Latest check-in: $latest_day
+            <tr>
+                <td style="vertical-align:top;">
+
+                    <p style="margin:0;font-size:10px;color:#64748b;letter-spacing:1px;">
+                        PATIENT IDENTIFICATION
+                    </p>
+
+                    <h1 style="margin:4px 0;font-size:32px;">
+                        $patient_id
+                    </h1>
+
+                </td>
+
+                <td style="text-align:right;vertical-align:top;">
+
+                    <p style="margin:0;font-size:11px;color:#64748b;">
+                        Latest check-in
+                    </p>
+
+                    <p style="margin:5px 0;font-size:14px;font-weight:bold;">
+                        $latest_day
+                    </p>
+
+                </td>
+            </tr>
+
+        </table>
+
+        <hr style="border:0;border-top:1px solid #e2e8f0;margin:18px 0;">
+
+        <p style="font-size:14px;margin-bottom:24px;">
+            Hello Healthcare Provider,
         </p>
-
-        <p>Hello Healthcare Provider,</p>
 
         $follow_up
 
-        <div style="background:#f0fdfa;border-left:4px solid #115e59;padding:15px;margin:16px 0;">
+        <div style="border:2px solid $priority_color;border-left:6px solid $priority_color;border-radius:8px;padding:20px;margin:0 0 22px;">
 
-            <strong>$summary_heading</strong>
+            <p style="margin:0 0 10px;font-size:11px;font-weight:bold;letter-spacing:1px;color:$priority_color;">
+                01 | $summary_heading
+            </p>
 
-            <p style="line-height:1.5;margin-bottom:0;">
+            <p style="margin:0;font-size:15px;font-weight:500;line-height:1.7;">
                 $summary
             </p>
 
         </div>
 
-        <h2 style="font-size:18px;">
-            $reason_heading
-        </h2>
+        <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-bottom:22px;">
 
-        <p style="color:#475569;font-size:14px;">
-            $alert_reason
-        </p>
+            <div style="background:#f1f5f9;padding:12px 18px;border-bottom:1px solid #cbd5e1;">
 
-        $alert_events
+                <h2 style="margin:0;font-size:14px;color:#334155;">
+                    02 | $reason_heading
+                </h2>
 
-        <h2 style="font-size:18px;margin-top:24px;">
-            Latest check-in | $latest_day
-        </h2>
+            </div>
 
-        <p style="color:#64748b;font-size:13px;">
-            These values may differ from those on the alert dates.
-        </p>
+            <div style="padding:16px 18px;">
 
-        <table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px;">
+                <p style="margin:0 0 12px;font-size:13px;color:#475569;">
+                    $alert_reason
+                </p>
 
-            <thead>
+                $alert_events
 
-                <tr style="background:#f1f5f9;">
+            </div>
 
-                    <th style="padding:10px;">Metric</th>
-                    <th>Usual</th>
-                    <th>Latest</th>
-                    <th>Change</th>
+        </div>
 
-                </tr>
+        <div style="border:1px solid #cbd5e1;border-radius:8px;overflow:hidden;margin-bottom:22px;">
 
-            </thead>
+            <div style="background:#f1f5f9;padding:12px 18px;border-bottom:1px solid #cbd5e1;">
 
-            <tbody>
+                <h2 style="margin:0;font-size:14px;color:#334155;">
+                    03 | Latest check-in comparison
+                </h2>
 
-                $latest_rows
+            </div>
 
-            </tbody>
+            <div style="padding:16px 18px;">
 
-        </table>
+                <p style="margin:0 0 15px;font-size:12px;color:#64748b;">
+                    Check-in date: $latest_day
+                </p>
 
-        <p>
-            <strong>Latest reported symptom text:</strong>
-            $latest_symptoms
-        </p>
+                <table style="width:100%;border-collapse:collapse;text-align:left;font-size:13px;">
 
-        <div style="background:#f8fafc;padding:12px;border-radius:6px;margin:18px 0;">
+                    <thead>
 
-            <strong>Missing information</strong>
+                        <tr style="background:#f1f5f9;color:#475569;">
 
-            <p style="font-size:13px;color:#475569;">
+                            <th style="padding:10px;border-bottom:2px solid #cbd5e1;">
+                                Metric
+                            </th>
+
+                            <th style="padding:10px;border-bottom:2px solid #cbd5e1;">
+                                Usual
+                            </th>
+
+                            <th style="padding:10px;border-bottom:2px solid #cbd5e1;">
+                                Latest
+                            </th>
+
+                            <th style="padding:10px;border-bottom:2px solid #cbd5e1;">
+                                Change
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+                        $latest_rows
+                    </tbody>
+
+                </table>
+
+                <p style="margin:15px 0 0;font-size:11px;color:#64748b;">
+                    Latest values may differ from those recorded on the alert dates.
+                </p>
+
+            </div>
+
+        </div>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:18px;margin-bottom:22px;">
+
+            <h2 style="margin:0 0 15px;font-size:14px;color:#475569;">
+                04 | Additional information
+            </h2>
+
+            <p style="margin:0;font-size:11px;font-weight:bold;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">
+                Latest reported symptoms
+            </p>
+
+            <p style="margin:6px 0 15px;font-size:13px;">
+                $latest_symptoms
+            </p>
+
+            <hr style="border:0;border-top:1px solid #e2e8f0;margin:12px 0;">
+
+            <p style="margin:0;font-size:11px;font-weight:bold;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;">
+                Missing information
+            </p>
+
+            <p style="margin:6px 0 0;font-size:13px;">
                 $missing_fields
             </p>
 
         </div>
 
-        <hr style="border:0;border-top:1px solid #e2e8f0;">
+    </div>
 
-        <p style="font-size:11px;color:#64748b;">
+    <div style="background:#f8fafc;border-top:1px solid #e2e8f0;padding:20px 26px;">
+
+        <p style="margin:0 0 6px;color:#115e59;font-size:13px;font-weight:bold;">
+            Mindstride
+        </p>
+
+        <p style="margin:0;color:#64748b;font-size:11px;line-height:1.6;">
             $disclaimer
         </p>
 
@@ -118,5 +203,4 @@
 </div>
 
 </body>
-
 </html>
