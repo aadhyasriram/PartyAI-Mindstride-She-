@@ -1,5 +1,5 @@
 
-export type Metric = "mood" | "pain" | "sleep";
+export type Metric = "summary"|"mood" | "pain" | "sleep";
 
 export type CheckIn = {
     date: string;

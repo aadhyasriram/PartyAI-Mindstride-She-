@@ -19,6 +19,7 @@ export default function Home() {
         useState<string[]>([]);
 
     const graphRef = useRef<HTMLDivElement>(null);
+    const priorityListRef = useRef<HTMLDivElement>(null);
 
     const patients : Patient[] = scanResult?.patients ?? [];
     function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -70,54 +71,90 @@ export default function Home() {
         );
     }
 
-    return (
-        <main>
-            <h1>Healthcare Provider Dashboard</h1>
-            <p>Monitor patient check-ins and alerts.</p>
+    function handleResolveFromGraph() {
+    if (!selectedPatientId) return;
 
-            <section>
-                <h2>Scan Database</h2>
-                <input
-                    type="file"
-                    accept=".xlsx,.xls"
-                    onChange={handleFileChange}
-                />
+    handleResolvePatient(selectedPatientId);
 
-                <button
-                    type="button"
-                    onClick={handleScan}
-                    disabled={!file || loading}
-                >
-                    {loading ? "Scanning..." : "Scan Database"}
-                </button>
+    priorityListRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+    });
+}
 
-                {file && <p>Selected: {file.name}</p>}
-                {error && <p style={{ color: "red" }}>{error}</p>}
-            </section>
 
-            {scanResult && (
-                <>
-                    <p>
-                        Successfully scanned {patients.length} patients.
-                    </p>
+return (
+    <main>
+        <h1>Healthcare Provider Dashboard</h1>
+        <p>Monitor patient check-ins and alerts.</p>
 
-            <PatientPriorityList
-                patients={patients}
-                selectedPatientId={selectedPatientId}
-                onSelectPatient={handleSelectPatient}
-                resolvedPatientIds={resolvedPatientIds}
-                onResolvePatient={handleResolvePatient}
+        <section>
+            <h2>Scan Database</h2>
+            <input
+                type="file"
+                accept=".xlsx,.xls"
+                onChange={handleFileChange}
             />
 
-            <div ref={graphRef} style={{ scrollMarginTop: "20px" }}>
-                <PatientGraph
-                    patients={patients}
-                    selectedPatientId={selectedPatientId}
-                    onSelectPatient={setSelectedPatientId}
-                />
-            </div>
+            <button
+                type="button"
+                onClick={handleScan}
+                disabled={!file || loading}
+            >
+                {loading ? "Scanning..." : "Scan Database"}
+            </button>
+
+            {file && <p>Selected: {file.name}</p>}
+            {error && <p style={{ color: "red" }}>{error}</p>}
+        </section>
+
+        {scanResult && (
+            <>
+                <p>
+                    Successfully scanned {patients.length} patients.
+                </p>
+
+                <div ref={priorityListRef}>
+                    <PatientPriorityList
+                        patients={patients}
+                        selectedPatientId={selectedPatientId}
+                        onSelectPatient={handleSelectPatient}
+                        resolvedPatientIds={resolvedPatientIds}
+                        onResolvePatient={handleResolvePatient}
+                    />
+                </div>
+
+                <div
+                    ref={graphRef}
+                    style={{
+                        scrollMarginTop: "20px",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "20px",
+                    }}
+                >
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                        <PatientGraph
+                            patients={patients}
+                            selectedPatientId={selectedPatientId}
+                            onSelectPatient={setSelectedPatientId}
+                        />
+                    </div>
+
+                    {selectedPatientId && (
+                        <button
+                            onClick={handleResolveFromGraph}
+                            style={{ height: "fit-content" }}
+                        >
+                            {resolvedPatientIds.includes(selectedPatientId)
+                                ? "Reopen"
+                                : "Resolve"}
+                        </button>
+                    )}
+                </div>
             </>
         )}
-        </main>
-    );
+
+    </main>
+);
 }

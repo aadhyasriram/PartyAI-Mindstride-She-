@@ -22,9 +22,9 @@ const metricConfig = {
     mood: {
         title: "Mood",
         description: "Mood",
-        unit: "/10",
-        min: 0,
-        max: 10,
+        unit: "/5",
+        min: 1,
+        max: 5,
     },
     pain: {
         title: "Pain",
@@ -59,11 +59,13 @@ export default function PatientGraph({
         return <p>No patient data available.</p>;
     }
 
-    const config = metricConfig[selectedMetric];
+    const isSummary = selectedMetric === "summary";
 
-    const baseline = patient.baseline[selectedMetric];
+    const config = isSummary?null : metricConfig[selectedMetric];
 
-    const recordedValues = patient.checkIns
+    const baseline = isSummary ? null : patient.baseline[selectedMetric];
+
+    const recordedValues = isSummary ? []: patient.checkIns
         .map((checkIn) => checkIn[selectedMetric])
         .filter((value): value is number => value !== null);
 
@@ -79,8 +81,11 @@ export default function PatientGraph({
 
     const graphData = patient.checkIns.map((checkIn) => ({
         date: checkIn.date,
-        actual: checkIn[selectedMetric],
+        actual: isSummary? null: checkIn[selectedMetric],
         baseline: baseline,
+        mood: checkIn.mood,
+        pain: checkIn.pain,
+        sleep: checkIn.sleep,
     }));
 
     return (
@@ -135,7 +140,7 @@ export default function PatientGraph({
                 marginBottom: "20px",
                 flexWrap: "wrap",
             }}>
-                {(["mood", "pain", "sleep"] as Metric[]).map(
+                {(["summary","mood", "pain", "sleep"] as Metric[]).map(
                     (metric) => (
                         <button
                             key={metric}
@@ -155,14 +160,14 @@ export default function PatientGraph({
                                         : "#333333",
                             }}
                         >
-                            {metricConfig[metric].title}
+                            {metric === "summary" ? "Summary" :metricConfig[metric].title}
                         </button>
                     )
                 )}
             </div>
 
             {/* GRAPH */}
-            <h3>{config.title} Progression</h3>
+            <h3>{isSummary? "Overall Progression": `${config!.title} Progression`}</h3>
 
             <div style={{ width: "100%", height: 320 }}>
                 <ResponsiveContainer width="100%" height="100%">
@@ -172,34 +177,78 @@ export default function PatientGraph({
                         <XAxis dataKey="date" />
 
                         <YAxis
-                            domain={[config.min, config.max]}
+                            domain={isSummary? [0,12] : [config!.min, config!.max]}
                         />
 
                         <Tooltip />
                         <Legend />
+                        {isSummary ? (
+                            <>
+                                <Line
+                                    type="monotone"
+                                    dataKey="mood"
+                                    name="Mood (/10)"
+                                    stroke="#2563eb"
+                                    strokeWidth={3}
+                                    connectNulls={false}
+                                />
 
-                        <Line
-                            type="monotone"
-                            dataKey="actual"
-                            name={config.description}
-                            stroke="#2563eb"
-                            strokeWidth={3}
-                            connectNulls={false}
-                        />
+                                <Line
+                                    type="monotone"
+                                    dataKey="pain"
+                                    name="Pain (/10)"
+                                    stroke="#ef4444"
+                                    strokeWidth={3}
+                                    connectNulls={false}
+                                />
 
-                        <Line
-                            type="monotone"
-                            dataKey="baseline"
-                            name="Usual baseline"
-                            stroke="#94a3b8"
-                            strokeDasharray="5 5"
-                            dot={false}
-                        />
+                                <Line
+                                    type="monotone"
+                                    dataKey="sleep"
+                                    name="Sleep (hours)"
+                                    stroke="#16a34a"
+                                    strokeWidth={3}
+                                    connectNulls={false}
+                                />
+                            </>
+                        ) : (
+                            <>
+                                <Line
+                                    type="monotone"
+                                    dataKey="actual"
+                                    name={config!.description}
+                                    stroke="#2563eb"
+                                    strokeWidth={3}
+                                    connectNulls={false}
+                                />
+
+                                <Line
+                                    type="monotone"
+                                    dataKey="baseline"
+                                    name="Usual baseline"
+                                    stroke="#94a3b8"
+                                    strokeDasharray="5 5"
+                                    dot={false}
+                                />
+                            </>
+                        )}
                     </LineChart>
                 </ResponsiveContainer>
             </div>
-
+            {/* SUMMARY DESCRIPTION */}
+            {isSummary && (
+                <p style={{
+                    fontSize: "13px",
+                    color: "#777",
+                    marginTop: "10px",
+                }}>
+                    Summary shows mood and pain scores out of 10,
+                    alongside sleep duration in hours. All values
+                    are displayed on a shared numeric axis.
+                </p>
+            )}
             {/* BASELINE COMPARISON */}
+            {!isSummary && config && (
             <div style={{
                 marginTop: "25px",
                 padding: "20px",
@@ -232,6 +281,7 @@ export default function PatientGraph({
                     </strong>
                 </p>
             </div>
+            )}
 
             {/* ALERT EXPLANATION */}
             <div style={{
