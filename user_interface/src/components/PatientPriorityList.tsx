@@ -4,10 +4,10 @@ import type { Patient } from "../types";
 type Props = {
     patients: Patient[];
     selectedPatientId: string;
-    summaries: Record<string, string>
+    summaries: Record<string, string>;
     onSelectPatient: (id: string) => void;
     resolvedAlertIds: string[];
-    onResolvePatient: (id: string) => void;
+    onResolvePatient: (alertId: string) => void;
 };
 
 const priorityOrder: Record<Patient["status"], number> = {
@@ -24,13 +24,6 @@ const statusClass: Record<Patient["status"], string> = {
     "No alert": "no-alert",
 };
 
-const statusColors: Record<Patient["status"], string> = {
-    Emergency: "#dc2626",
-    High: "#d97706",
-    Incomplete: "#64748b",
-    "No alert": "#16a34a",
-};
-
 export default function PatientPriorityList({
     patients,
     selectedPatientId,
@@ -41,8 +34,8 @@ export default function PatientPriorityList({
 }: Props) {
 
     const sortedPatients = [...patients].sort((a, b) => {
-        const aResolved = resolvedAlertIds.includes(a.id);
-        const bResolved = resolvedAlertIds.includes(b.id);
+        const aResolved = !!a.alertId && resolvedAlertIds.includes(a.alertId);
+        const bResolved = !!b.alertId && resolvedAlertIds.includes(b.alertId);
 
         if (aResolved !== bResolved) {
             return aResolved ? 1 : -1;
@@ -50,6 +43,7 @@ export default function PatientPriorityList({
 
         return priorityOrder[a.status] - priorityOrder[b.status];
     });
+
     return (
         <section className="priority-section">
             <div className="section-heading">
@@ -69,7 +63,10 @@ export default function PatientPriorityList({
             <div className="patient-list">
                 {sortedPatients.map((patient) => {
                     const selected = patient.id === selectedPatientId;
-                    const resolved = resolvedAlertIds.includes(patient.id);
+
+                    const resolved =
+                        !!patient.alertId &&
+                        resolvedAlertIds.includes(patient.alertId);
 
                     return (
                         <article
@@ -134,11 +131,14 @@ export default function PatientPriorityList({
                                                 ? "small-secondary-button"
                                                 : "small-resolve-button"
                                         }
-                                        onClick={() =>
-                                            onResolvePatient(patient.id)
-                                        }
+                                        disabled={!patient.alertId || resolved}
+                                        onClick={() => {
+                                            if (patient.alertId && !resolved) {
+                                                onResolvePatient(patient.alertId);
+                                            }
+                                        }}
                                     >
-                                        {resolved ? "Reopen" : "Resolve"}
+                                        {resolved ? "Resolved" : "Resolve"}
                                     </button>
                                 </div>
                             )}
@@ -149,4 +149,3 @@ export default function PatientPriorityList({
         </section>
     );
 }
-

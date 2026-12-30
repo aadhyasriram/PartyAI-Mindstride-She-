@@ -119,9 +119,11 @@ async function handleResolvePatient(alertId: string) {
 }
 
     function handleResolveFromGraph() {
-    if (!selectedPatientId) return;
-
-    handleResolvePatient(selectedPatientId);
+    if (!selectedPatient?.alertId) {
+        setError("No alert ID found for this patient.");
+        return;
+    }
+    handleResolvePatient(selectedPatient.alertId);
 
     priorityListRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -130,7 +132,9 @@ async function handleResolvePatient(alertId: string) {
 }
 const selectedPatient = patients.find((p)=>p.id === selectedPatientId);
 
-const selectedPatientResolved = selectedPatientId !== "" && resolvedAlertIds.includes(selectedPatientId);
+const selectedPatientResolved =
+    !!selectedPatient?.alertId &&
+    resolvedAlertIds.includes(selectedPatient.alertId);
 
 
 return (
@@ -279,11 +283,13 @@ return (
                                     }
                                     onClick={handleResolveFromGraph}
                                     disabled={
-                                        selectedPatient.status === "No alert"
+                                        selectedPatient.status === "No alert" ||
+                                        selectedPatientResolved ||
+                                        !selectedPatient.alertId
                                     }
                                 >
                                     {selectedPatientResolved
-                                        ? "Reopen Alert"
+                                        ? "Resolved"
                                         : "Resolve Alert"}
                                 </button>
                             </div>
