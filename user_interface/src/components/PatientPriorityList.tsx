@@ -16,6 +16,13 @@ const priorityOrder: Record<Patient["status"], number> = {
     "No alert": 3,
 };
 
+const statusClass: Record<Patient["status"], string> = {
+    Emergency: "emergency",
+    High: "high",
+    Incomplete: "incomplete",
+    "No alert": "no-alert",
+};
+
 const statusColors: Record<Patient["status"], string> = {
     Emergency: "#dc2626",
     High: "#d97706",
@@ -41,100 +48,99 @@ export default function PatientPriorityList({
 
         return priorityOrder[a.status] - priorityOrder[b.status];
     });
-
     return (
-        <section style={{ marginTop: "30px" }}>
-            <h2>Patient Priorities</h2>
+        <section className="priority-section">
+            <div className="section-heading">
+                <div>
+                    <p className="eyebrow">PATIENT OVERVIEW</p>
+                    <h2>Patient Priorities</h2>
+                    <p className="muted">
+                        Select a patient to review their check-in history.
+                    </p>
+                </div>
 
-            <p>Select a patient to view their progression.</p>
+                <span className="patient-count">
+                    {patients.length} patients
+                </span>
+            </div>
 
-            {sortedPatients.map((patient) => {
-                const selected = patient.id === selectedPatientId;
-                const resolved = resolvedPatientIds.includes(patient.id);
+            <div className="patient-list">
+                {sortedPatients.map((patient) => {
+                    const selected = patient.id === selectedPatientId;
+                    const resolved = resolvedPatientIds.includes(patient.id);
 
-                return (
-                    <div
-                        key={patient.id}
-                        style={{
-                            padding: "16px",
-                            marginBottom: "12px",
-                            border: selected
-                                ? "2px solid #2563eb"
-                                : "1px solid #ddd",
-                            borderLeft: `5px solid ${
-                                resolved
-                                    ? "#16a34a"
-                                    : statusColors[patient.status]
-                            }`,
-                            borderRadius: "8px",
-                            background: selected ? "#eff6ff" : "#ffffff",
-                        }}
-                    >
-                        <button
-                            type="button"
-                            onClick={() => onSelectPatient(patient.id)}
-                            style={{
-                                display: "block",
-                                width: "100%",
-                                textAlign: "left",
-                                border: "none",
-                                background: "transparent",
-                                cursor: "pointer",
-                                color: "#222",
-                                padding: 0,
-                            }}
+                    return (
+                        <article
+                            key={patient.id}
+                            className={`patient-card ${
+                                selected ? "patient-selected" : ""
+                            } ${resolved ? "patient-resolved" : ""}`}
                         >
-                            <div style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                alignItems: "center",
-                            }}>
-                                <h3>Patient {patient.id}</h3>
-
-                                <strong style={{
-                                    color: resolved
-                                        ? "#16a34a"
-                                        : statusColors[patient.status],
-                                }}>
-                                    {resolved ? "Resolve" : patient.status}
-                                </strong>
-                            </div>
-
-                            <p>
-                                Last check-in: {patient.lastCheckIn || "Unknown"}
-                            </p>
-
-                            {patient.alertReason && (
-                                <p>{patient.alertReason}</p>
-                            )}
-
-                            {selected && (
-                                <strong style={{ color: "#2563eb" }}>
-                                    Currently viewing
-                                </strong>
-                            )}
-                        </button>
-
-                        {patient.status !== "No alert" && (
                             <button
                                 type="button"
-                                onClick={() => onResolvePatient(patient.id)}
-                                style={{
-                                    marginTop: "12px",
-                                    padding: "8px 14px",
-                                    borderRadius: "6px",
-                                    border: "1px solid #ccc",
-                                    cursor: "pointer",
-                                    background: resolved ? "#f1f5f9" : "#16a34a",
-                                    color: resolved ? "#334155" : "white",
-                                }}
+                                className="patient-select"
+                                onClick={() => onSelectPatient(patient.id)}
                             >
-                                {resolved ? "Reopen" : "Resolve"}
+                                <div className="patient-card-top">
+                                    <div className="patient-identity">
+                                        <div className="patient-avatar">
+                                            {patient.id.slice(-2)}
+                                        </div>
+
+                                        <div>
+                                            <h3>Patient {patient.id}</h3>
+                                            <p>
+                                                Last check-in:{" "}
+                                                {patient.lastCheckIn || "Unknown"}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <span
+                                        className={`priority-badge ${
+                                            resolved
+                                                ? "resolved"
+                                                : statusClass[patient.status]
+                                        }`}
+                                    >
+                                        {resolved ? "Resolved" : patient.status}
+                                    </span>
+                                </div>
+
+                                {patient.alertReason && (
+                                    <p className="patient-alert-reason">
+                                        {patient.alertReason}
+                                    </p>
+                                )}
+
+                                {selected && (
+                                    <span className="viewing-label">
+                                        Currently viewing
+                                    </span>
+                                )}
                             </button>
-                        )}
-                    </div>
-                );
-            })}
+
+                            {patient.status !== "No alert" && (
+                                <div className="patient-card-actions">
+                                    <button
+                                        type="button"
+                                        className={
+                                            resolved
+                                                ? "small-secondary-button"
+                                                : "small-resolve-button"
+                                        }
+                                        onClick={() =>
+                                            onResolvePatient(patient.id)
+                                        }
+                                    >
+                                        {resolved ? "Reopen" : "Resolve"}
+                                    </button>
+                                </div>
+                            )}
+                        </article>
+                    );
+                })}
+            </div>
         </section>
     );
 }

@@ -187,7 +187,7 @@ export default function PatientGraph({
                                 <Line
                                     type="monotone"
                                     dataKey="mood"
-                                    name="Mood (/10)"
+                                    name="Mood (/5)"
                                     stroke="#2563eb"
                                     strokeWidth={3}
                                     connectNulls={false}

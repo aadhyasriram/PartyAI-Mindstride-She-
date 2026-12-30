@@ -6,6 +6,7 @@ import PatientGraph from "../components/PatientGraph";
 import type { Patient, ScanResponse } from "../types";
 import { scanDatabase } from "../service/api";
 
+import "../styles.css";
 export default function Home() {
     const [file, setFile] = useState<File | null>(null);
     const [scanResult, setScanResult] = useState<ScanResponse | null>(null);
@@ -22,6 +23,13 @@ export default function Home() {
     const priorityListRef = useRef<HTMLDivElement>(null);
 
     const patients : Patient[] = scanResult?.patients ?? [];
+
+    const activeAlerts = patients.filter(
+        (p) =>(p.status === "Emergency" || p.status === "High")&& !resolvedPatientIds.includes(p.id)).length;
+    const resolveCount = resolvedPatientIds.length;
+
+    const incompleteCount = patients.filter( (p)=> p.status === "Incomplete").length;
+    
     function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
         const selectedFile = e.target.files?.[0] ?? null;
         setFile(selectedFile);
@@ -81,80 +89,194 @@ export default function Home() {
         block: "start",
     });
 }
+const selectedPatient = patients.find((p)=>p.id === selectedPatientId);
+
+const selectedPatientResolved = selectedPatientId !== "" && resolvedPatientIds.includes(selectedPatientId);
 
 
 return (
-    <main>
-        <h1>Healthcare Provider Dashboard</h1>
-        <p>Monitor patient check-ins and alerts.</p>
-
-        <section>
-            <h2>Scan Database</h2>
-            <input
-                type="file"
-                accept=".xlsx,.xls"
-                onChange={handleFileChange}
-            />
-
-            <button
-                type="button"
-                onClick={handleScan}
-                disabled={!file || loading}
-            >
-                {loading ? "Scanning..." : "Scan Database"}
-            </button>
-
-            {file && <p>Selected: {file.name}</p>}
-            {error && <p style={{ color: "red" }}>{error}</p>}
-        </section>
-
-        {scanResult && (
-            <>
-                <p>
-                    Successfully scanned {patients.length} patients.
-                </p>
-
-                <div ref={priorityListRef}>
-                    <PatientPriorityList
-                        patients={patients}
-                        selectedPatientId={selectedPatientId}
-                        onSelectPatient={handleSelectPatient}
-                        resolvedPatientIds={resolvedPatientIds}
-                        onResolvePatient={handleResolvePatient}
-                    />
+    <main className="dashboard">
+            {/* HEADER */}
+            <header className="dashboard-header">
+                <div>
+                    <div className="brand">
+                        <div className="brand-icon">M</div>
+                        <span>Mindstride</span>
+                    </div>
+                    <p className="header-subtitle">
+                        Healthcare Provider Dashboard
+                    </p>
                 </div>
 
-                <div
-                    ref={graphRef}
-                    style={{
-                        scrollMarginTop: "20px",
-                        display: "flex",
-                        alignItems: "flex-start",
-                        gap: "20px",
-                    }}
-                >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                        <PatientGraph
+                <div className="header-status">
+                    <span className="status-dot" />
+                    Provider Portal
+                </div>
+            </header>
+
+            {/* PAGE INTRODUCTION */}
+            <section className="page-intro">
+                <div>
+                    <p className="eyebrow">OVERVIEW</p>
+                    <h1>Patient Monitoring</h1>
+                    <p className="muted">
+                        Monitor patient check-ins, identify alerts, and
+                        review changes over time.
+                    </p>
+                </div>
+            </section>
+
+            {/* DATABASE UPLOAD */}
+            <section className="scan-panel">
+                <div className="scan-info">
+                    <div className="section-icon">↥</div>
+                    <div>
+                        <h2>Scan Patient Database</h2>
+                        <p className="muted">
+                            Upload an Excel file to analyze patient check-ins.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="upload-controls">
+                    <label className="file-picker">
+                        <input
+                            type="file"
+                            accept=".xlsx,.xls"
+                            onChange={handleFileChange}
+                        />
+                        <span>Choose Excel file</span>
+                    </label>
+
+                    <button
+                        type="button"
+                        className="primary-button"
+                        onClick={handleScan}
+                        disabled={!file || loading}
+                    >
+                        {loading ? "Scanning..." : "Scan Database"}
+                    </button>
+                </div>
+
+                {file && (
+                    <p className="file-name">
+                        <span>Selected file:</span> {file.name}
+                    </p>
+                )}
+
+                {error && (
+                    <p className="error-message">{error}</p>
+                )}
+            </section>
+
+            {/* DASHBOARD CONTENT */}
+            {scanResult && (
+                <>
+                    <section className="stats-grid">
+                        <div className="stat-card">
+                            <p>Total Patients</p>
+                            <h2>{patients.length}</h2>
+                            <span>Patients scanned</span>
+                        </div>
+
+                        <div className="stat-card alert-stat">
+                            <p>Active Alerts</p>
+                            <h2>{activeAlerts}</h2>
+                            <span>Emergency and high priority</span>
+                        </div>
+
+                        <div className="stat-card resolved-stat">
+                            <p>Resolved</p>
+                            <h2>{resolveCount}</h2>
+                            <span>Marked as resolved</span>
+                        </div>
+
+                        <div className="stat-card incomplete-stat">
+                            <p>Incomplete</p>
+                            <h2>{incompleteCount}</h2>
+                            <span>Incomplete check-ins</span>
+                        </div>
+                    </section>
+
+                    <div className="scan-success">
+                        <span className="success-dot" />
+                        Successfully scanned {patients.length} patients
+                    </div>
+
+                    {/* PATIENT PRIORITIES */}
+                    <div ref={priorityListRef} className="content-section">
+                        <PatientPriorityList
                             patients={patients}
                             selectedPatientId={selectedPatientId}
-                            onSelectPatient={setSelectedPatientId}
+                            onSelectPatient={handleSelectPatient}
+                            resolvedPatientIds={resolvedPatientIds}
+                            onResolvePatient={handleResolvePatient}
                         />
                     </div>
 
-                    {selectedPatientId && (
-                        <button
-                            onClick={handleResolveFromGraph}
-                            style={{ height: "fit-content" }}
+                    {/* PATIENT GRAPH */}
+                    {selectedPatient && (
+                        <section
+                            ref={graphRef}
+                            className="graph-panel"
                         >
-                            {resolvedPatientIds.includes(selectedPatientId)
-                                ? "Reopen"
-                                : "Resolve"}
-                        </button>
-                    )}
-                </div>
-            </>
-        )}
+                            <div className="graph-panel-header">
+                                <div>
+                                    <p className="eyebrow">PATIENT DETAILS</p>
+                                    <h2>Patient Progression</h2>
+                                    <p className="muted">
+                                        Review check-in trends and changes for{" "}
+                                        {selectedPatient.id}.
+                                    </p>
+                                </div>
 
-    </main>
-);
+                                <button
+                                    type="button"
+                                    className={
+                                        selectedPatientResolved
+                                            ? "secondary-button"
+                                            : "resolve-button"
+                                    }
+                                    onClick={handleResolveFromGraph}
+                                    disabled={
+                                        selectedPatient.status === "No alert"
+                                    }
+                                >
+                                    {selectedPatientResolved
+                                        ? "Reopen Alert"
+                                        : "Resolve Alert"}
+                                </button>
+                            </div>
+
+                            <PatientGraph
+                                patients={patients}
+                                selectedPatientId={selectedPatientId}
+                                onSelectPatient={setSelectedPatientId}
+                            />
+                        </section>
+                    )}
+                </>
+            )}
+
+            {!scanResult && (
+                <section className="empty-state">
+                    <div className="empty-icon">▤</div>
+                    <h2>Your dashboard is ready</h2>
+                    <p>
+                        Upload a patient database and scan it to view
+                        patient priorities and check-in trends.
+                    </p>
+                </section>
+            )}
+
+            {/* FOOTER */}
+            <footer className="dashboard-footer">
+                <p>
+                    Hackathon prototype. Not a medical device. It gives no
+                    medical advice and uses made-up data only.
+                </p>
+                <span>Mindstride · Provider Portal</span>
+            </footer>
+        </main>
+    );
 }
