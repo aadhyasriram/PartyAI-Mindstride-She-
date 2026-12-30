@@ -71,7 +71,7 @@ async function handleScan() {
 
         setSummaries(aiSummaries);
         setSelectedPatientId(patientsWithAlertIds[0]?.id ?? "");
-        setResolvedAlertIds([]);
+        
 
     } catch (err) {
         setError(
