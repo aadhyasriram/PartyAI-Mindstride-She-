@@ -13,6 +13,7 @@ export default function Home() {
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [summaries, setSummaries] = useState<Record<string, string>>({});
 
     const [selectedPatientId, setSelectedPatientId] = useState("");
 
@@ -48,14 +49,10 @@ export default function Home() {
         try {
             const result = await scanDatabase(file);
 
-            const patientsWithSummaries = await Promise.all(
-                result.patients.map(async(patient)=> ({
-                    ...patient,
-                    summary: await AI_summary([patient.alertReason])
-                }))
-            )
+            const aiSummaries = await generateSummary(file);
 
             setScanResult(result);
+            setSummaries(aiSummaries);
             setSelectedPatientId(result.patients[0]?.id ?? "");
             setResolvedPatientIds([]);
         } catch (err) {
@@ -67,15 +64,7 @@ export default function Home() {
         }
     }
 
-    async function AI_summary(facts: string[], symptoms: string[] = []) {
-    try {
-        const summary = await generateSummary(facts, symptoms);
-        return summary;
-    } catch (error) {
-        console.error("AI summary failed:", error);
-        return "Summary unavailable.";
-    }
-}
+
 
     function handleSelectPatient(id: string) {
         setSelectedPatientId(id);

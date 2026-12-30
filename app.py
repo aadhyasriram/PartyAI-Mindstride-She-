@@ -77,26 +77,42 @@ def generate_summary():
     if os.getenv("GEMINI_DEMO") != "1":
         return jsonify({"error": "Demo mode disabled"}), 403
 
-    data = request.get_json(silent=True) or {}
+    if "file" not in request.files:
+        return jsonify({"error": "No file uploaded"}), 400
 
-    facts = data.get("facts", [])
-    symptoms = data.get("symptoms", [])
+    excel_bytes = request.files["file"].read()
 
-    if not isinstance(facts, list) or not facts:
-        return jsonify({"error": "Invalid facts"}), 400
+    conn = excel_bytes_to_sqlite(excel_bytes)
 
-    if not isinstance(symptoms, list):
-        return jsonify({"error": "Invalid symptoms"}), 400
+    try:
+        patients = get_patients_json(conn)
 
-    if not all(isinstance(s, str) for s in facts + symptoms):
-        return jsonify({"error": "Invalid statement"}), 400
+        summaries = []
 
-    summary = generate_ai_summary(facts, symptoms)
+        for patient in patients:
+            facts = patient.get("alertFacts", [])
+            symptoms = patient.get("symptoms", [])
 
-    return jsonify({
-        "status": "ok",
-        "summary": summary
-    })
+            if not facts:
+                summaries.append({
+                    "id": patient["id"],
+                    "summary": "No factual alert information available."
+                })
+                continue
 
+            summary = generate_ai_summary(facts, symptoms)
+
+            summaries.append({
+                "id": patient["id"],
+                "summary": summary
+            })
+
+        return jsonify({
+            "status": "ok",
+            "summaries": summaries
+        })
+
+    finally:
+        conn.close()
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5001, debug=True)

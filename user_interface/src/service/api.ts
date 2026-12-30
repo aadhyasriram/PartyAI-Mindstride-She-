@@ -2,6 +2,7 @@
 import type { ScanResponse } from "../types";
 
 const API_URL = "http://127.0.0.1:5000";
+const AI_API_URL = "http://127.0.0.1:5001";
 
 
 export async function scanDatabase(file: File): Promise<ScanResponse> {
@@ -39,21 +40,29 @@ export async function scanDatabase(file: File): Promise<ScanResponse> {
 }
 
 export async function generateSummary(
-    facts: string[],
-    symptoms: string[] = []
-): Promise<string> {
-    const response = await fetch(`${API_URL}/api/generate-summary`, {
+    file: File
+): Promise<Record<string, string>> {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const response = await fetch(`${AI_API_URL}/api/generate-summary`, {
         method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ facts, symptoms }),
+        body: formData,
     });
 
     if (!response.ok) {
-        throw new Error("Failed to generate summary");
+        const error = await response.text();
+        throw new Error(`HTTP ${response.status}: ${error}`);
     }
 
     const data = await response.json();
-    return data.summary;
+
+    return Object.fromEntries(
+        data.summaries.map(
+            (item: { id: string; summary: string }) => [
+                item.id,
+                item.summary
+            ]
+        )
+    );
 }
