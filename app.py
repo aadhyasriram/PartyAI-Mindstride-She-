@@ -12,8 +12,6 @@ from excel_parser import (
 )
 import pandas as pd
 
-app = Flask(__name__)
-
 
 @app.post("/api/upload-checkins")
 def upload_checkins():
