@@ -151,55 +151,90 @@ export default function Home() {
     }
 
 
-async function handleScan() {
-    if (!file) {
-        setError("Please select an Excel file first.");
-        return;
+
+    async function handleScan() {
+        if (!file) {
+            setError("Please select an Excel file first.");
+            return;
+        }
+
+        setLoading(true);
+        setError("");
+
+        try {
+            // Start all requests concurrently
+            const scanPromise = scanDatabase(file, false);
+            const emailPromise = sendAlertEmails(file);
+            const summaryPromise = generateSummary(file);
+            const resolvedPromise = getResolvedAlertIds();
+
+            // Wait only for the initial scan
+            const result = await scanPromise;
+
+            // Display patient data immediately
+            setScanResult(result);
+
+            setSelectedPatientId(
+                result.patients.find(
+                    p => p.id === selectedPatientId
+                )?.id ??
+                result.patients[0]?.id ??
+                ""
+            );
+
+            setLoading(false);
+
+            // Wait for the remaining operations
+            const [emailResult, summaryResult, resolvedResult] =
+                await Promise.allSettled([
+                    emailPromise,
+                    summaryPromise,
+                    resolvedPromise
+                ]);
+
+            if (emailResult.status === "fulfilled") {
+                const alertIds = emailResult.value;
+
+                setScanResult(current => {
+                    if (!current) return current;
+
+                    return {
+                        ...current,
+                        patients: current.patients.map(patient => ({
+                            ...patient,
+                            alertId: alertIds[patient.id] ?? patient.alertId
+                        }))
+                    };
+                });
+            } else {
+                console.error("Email error:", emailResult.reason);
+                setError("Scan completed, but email sending failed.");
+            }
+
+            if (summaryResult.status === "fulfilled") {
+                setSummaries(summaryResult.value);
+            } else {
+                console.error("Summary error:", summaryResult.reason);
+                setError("Scan completed, but AI summaries failed.");
+            }
+
+            if (resolvedResult.status === "fulfilled") {
+                setResolvedAlertIds(resolvedResult.value);
+            } else {
+                console.error("Resolved alerts error:", resolvedResult.reason);
+            }
+
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Database scan failed."
+            );
+        } finally {
+            setLoading(false);
+        }
     }
 
-    setLoading(true);
-    setError("");
-
-    try {
-        const [result, alertIds, aiSummaries, resolvedIds] =
-            await Promise.all([
-                scanDatabase(file, false),
-                sendAlertEmails(file),
-                generateSummary(file),
-                getResolvedAlertIds()
-            ]);
-
-        const patientsWithAlertIds = result.patients.map(patient => ({
-            ...patient,
-            alertId: alertIds[patient.id] ?? patient.alertId
-        }));
-
-        setScanResult({
-            ...result,
-            patients: patientsWithAlertIds
-        });
-
-        setSummaries(aiSummaries);
-        setResolvedAlertIds(resolvedIds);
-
-        setSelectedPatientId(
-            patientsWithAlertIds.find(
-                p => p.id === selectedPatientId
-            )?.id ??
-            patientsWithAlertIds[0]?.id ??
-            ""
-        );
-
-    } catch (err) {
-        setError(
-            err instanceof Error
-                ? err.message
-                : "Database scan failed."
-        );
-    } finally {
-        setLoading(false);
-    }
-}
 
 
     function handleSelectPatient(id: string) {
