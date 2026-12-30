@@ -1,11 +1,14 @@
 
 import os
+import hmac
+from send_email import reset_demo
 from ai_summary import generate_ai_summary
 import json
 import pandas as pd
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from send_email import get_resolved_alert_ids
+from send_email import reset_demo
 
 from excel_parser import (
     excel_bytes_to_sqlite,
@@ -148,17 +151,22 @@ def generate_summary():
     })
 
 
+
 @app.post("/api/resolve-alert")
 def resolve_alert():
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict):
-        return jsonify({"error": "Invalid request"}), 400
+        return jsonify({
+            "error": "Invalid request"
+        }), 400
 
     alert_id = data.get("alertId")
 
     if not isinstance(alert_id, str) or not alert_id.strip():
-        return jsonify({"error": "Missing alertId"}), 400
+        return jsonify({
+            "error": "Missing alertId"
+        }), 400
 
     try:
         resolve_email(alert_id)
@@ -170,7 +178,9 @@ def resolve_alert():
         })
 
     except ValueError as error:
-        return jsonify({"error": str(error)}), 404
+        return jsonify({
+            "error": str(error)
+        }), 404
 
     except Exception:
         app.logger.exception("Could not resolve alert")
@@ -188,5 +198,56 @@ def resolved_alerts():
     })
 
 
+@app.post("/api/reset-demo")
+def reset_demo_endpoint():
+    expected_password = os.getenv(
+        "DEMO_RESET_PASSWORD", ""
+    )
+
+    if not expected_password:
+        return jsonify({
+            "error": "Demo reset is disabled."
+        }), 503
+
+    auth = request.authorization
+
+    if (
+        not auth
+        or auth.type != "basic"
+        or auth.username != "mindstride"
+        or not hmac.compare_digest(
+            (auth.password or "").encode("utf-8"),
+            expected_password.encode("utf-8")
+        )
+    ):
+        return jsonify({
+            "error": "Unauthorized."
+        }), 401
+
+    if request.headers.get("X-Demo-Reset") != "true":
+        return jsonify({
+            "error": "Reset confirmation required."
+        }), 400
+
+    try:
+        reset_demo()
+
+        return jsonify({
+            "status": "ok",
+            "message": "Demo reset successfully."
+        })
+
+    except Exception:
+        app.logger.exception("Demo reset failed")
+
+        return jsonify({
+            "error": "Could not reset demo."
+        }), 500
+
+
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5001, debug=True)
+    app.run(
+        host="127.0.0.1",
+        port=5001,
+        debug=True
+    )

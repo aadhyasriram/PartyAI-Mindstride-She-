@@ -35,6 +35,7 @@ def mailpit_headers():
 
     if MAILPIT_USER and MAILPIT_PASSWORD:
         credentials = f"{MAILPIT_USER}:{MAILPIT_PASSWORD}"
+
         token = base64.b64encode(
             credentials.encode("utf-8")
         ).decode("ascii")
@@ -124,6 +125,49 @@ def delete_mailpit_message(message_id):
         return response.status in (200, 204)
 
 
+def reset_demo():
+    """
+    Clear the dedicated demo inbox, email registry
+    and resolved alert history.
+    """
+    with _registry_lock:
+        request = Request(
+            f"{MAILPIT_URL}/api/v1/messages",
+            data=json.dumps({
+                "IDs": []
+            }).encode("utf-8"),
+            headers=mailpit_headers(),
+            method="DELETE"
+        )
+
+        with urlopen(request, timeout=60) as response:
+            if response.status not in (200, 204):
+                raise RuntimeError(
+                    "Could not clear Mailpit."
+                )
+
+        verification_request = Request(
+            f"{MAILPIT_URL}/api/v1/messages?limit=1",
+            headers=mailpit_headers()
+        )
+
+        with urlopen(
+            verification_request, timeout=60
+        ) as response:
+            payload = json.load(response)
+
+        if payload.get("total") != 0:
+            raise RuntimeError(
+                "Mailpit inbox is not empty after reset."
+            )
+
+        save_email_registry({})
+        save_resolved_alert_ids(set())
+
+    print("Demo successfully reset.")
+    return True
+
+
 def resolve_email(alert_id):
     with _registry_lock:
         registry = load_email_registry()
@@ -135,7 +179,9 @@ def resolve_email(alert_id):
         message_id = registry.get(alert_id)
 
         if not message_id:
-            raise ValueError("No email found for this alert.")
+            raise ValueError(
+                "No email found for this alert."
+            )
 
         deleted = delete_mailpit_message(message_id)
 
@@ -180,7 +226,11 @@ RANK = {
     "No alert": 5
 }
 
-SEND_STATUSES = {"Emergency", "High", "Incomplete"}
+SEND_STATUSES = {
+    "Emergency",
+    "High",
+    "Incomplete"
+}
 
 METRICS = {
     "mood": "/5",
@@ -254,7 +304,9 @@ def load_patients(url=None):
             payload = json.load(file)
 
     if payload.get("status") != "ok":
-        raise ValueError("Backend did not return status ok")
+        raise ValueError(
+            "Backend did not return status ok"
+        )
 
     return payload["patients"]
 
