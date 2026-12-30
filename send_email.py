@@ -1,9 +1,10 @@
+
 import os
 from ai_summary import generate_ai_summary
 import argparse
 import json
 import re
-import smtplib
+import base64
 from datetime import date, timedelta
 from email.message import EmailMessage
 from html import escape
@@ -12,16 +13,35 @@ from string import Template
 from urllib.request import urlopen, Request
 from urllib.error import HTTPError, URLError
 import hashlib
-import time
 import threading
 
 folder = Path(__file__).resolve().parent
 
-MAILPIT_URL = os.getenv("MAILPIT_URL", "http://localhost:8025")
+MAILPIT_URL = os.getenv(
+    "MAILPIT_URL", "http://localhost:8025"
+).rstrip("/")
+
+MAILPIT_USER = os.getenv("MAILPIT_USER", "")
+MAILPIT_PASSWORD = os.getenv("MAILPIT_PASSWORD", "")
 
 REGISTRY_FILE = folder / "email_registry.json"
 
 _registry_lock = threading.Lock()
+
+
+def mailpit_headers():
+    headers = {"Content-Type": "application/json"}
+
+    if MAILPIT_USER and MAILPIT_PASSWORD:
+        credentials = f"{MAILPIT_USER}:{MAILPIT_PASSWORD}"
+
+        token = base64.b64encode(
+            credentials.encode("utf-8")
+        ).decode("ascii")
+
+        headers["Authorization"] = f"Basic {token}"
+
+    return headers
 
 
 def get_alert_id(patient):
@@ -53,9 +73,12 @@ def find_mailpit_message_id(subject):
     """
     Find the Mailpit message with this exact subject.
     """
-    url = f"{MAILPIT_URL}/api/v1/messages?limit=100"
+    request = Request(
+        f"{MAILPIT_URL}/api/v1/messages?limit=100",
+        headers=mailpit_headers()
+    )
 
-    with urlopen(url, timeout=10) as response:
+    with urlopen(request, timeout=60) as response:
         payload = json.load(response)
 
     for message in payload.get("messages", []):
@@ -69,20 +92,19 @@ def delete_mailpit_message(message_id):
     """
     Delete only the specified Mailpit message.
     """
-    url = f"{MAILPIT_URL}/api/v1/messages"
-
-    body = json.dumps({
-        "IDs": [message_id]
-    }).encode("utf-8")
+    if not message_id:
+        raise ValueError("Missing Mailpit message ID")
 
     request = Request(
-        url,
-        data=body,
-        headers={"Content-Type": "application/json"},
+        f"{MAILPIT_URL}/api/v1/messages",
+        data=json.dumps({
+            "IDs": [message_id]
+        }).encode("utf-8"),
+        headers=mailpit_headers(),
         method="DELETE"
     )
 
-    with urlopen(request, timeout=10) as response:
+    with urlopen(request, timeout=60) as response:
         return response.status in (200, 204)
 
 
@@ -101,10 +123,12 @@ def resolve_email(alert_id):
         deleted = delete_mailpit_message(message_id)
 
         if not deleted:
-            raise RuntimeError("Mailpit did not confirm email deletion.")
-
+            raise RuntimeError(
+                "Mailpit did not confirm email deletion."
+            )
 
     return True
+
 
 DISCLAIMER = (
     "Hackathon prototype. Not a medical device. "
@@ -162,7 +186,9 @@ def difference(usual, current, metric):
 
     delta = round(current - usual, 2)
 
-    return f"{delta:+g}" + (" h" if metric == "sleep" else "")
+    return f"{delta:+g}" + (
+        " h" if metric == "sleep" else ""
+    )
 
 
 def alert_events(patient):
@@ -175,11 +201,14 @@ def alert_events(patient):
             continue
 
         match = re.fullmatch(
-            r"(\d{4}-\d{2}-\d{2}):\s*(.*)", item
+            r"(\d{4}-\d{2}-\d{2}):\s*(.*)",
+            item
         )
 
         if match:
-            events.append((match.group(1), match.group(2)))
+            events.append(
+                (match.group(1), match.group(2))
+            )
 
     return events
 
@@ -205,7 +234,9 @@ def load_patients(url=None):
             payload = json.load(file)
 
     if payload.get("status") != "ok":
-        raise ValueError("Backend did not return status ok")
+        raise ValueError(
+            "Backend did not return status ok"
+        )
 
     return payload["patients"]
 
@@ -231,7 +262,8 @@ def comparison_rows(baseline, checkin):
 
         rows.append(
             '<tr>'
-            f'<td style="padding:10px;border-bottom:1px solid #e2e8f0;">'
+            f'<td style="padding:10px;'
+            f'border-bottom:1px solid #e2e8f0;">'
             f'{metric.title()}</td>'
             f'<td>{text(value_label(usual, metric))}</td>'
             f'<td>{text(value_label(current, metric))}</td>'
@@ -241,7 +273,6 @@ def comparison_rows(baseline, checkin):
         )
 
     return "".join(rows)
-
 
 
 def make_summary(patient, by_date):
@@ -271,7 +302,9 @@ def make_summary(patient, by_date):
             )
 
         else:
-            sentences.append(f"On {day}: {reason}.")
+            sentences.append(
+                f"On {day}: {reason}."
+            )
 
     if (
         sentences
@@ -287,18 +320,21 @@ def make_summary(patient, by_date):
     )
 
 
-
 def missing_information(patient, by_date):
     missing = []
 
     for metric in METRICS:
         if patient["baseline"].get(metric) is None:
-            missing.append(f"Usual {metric}: unavailable")
+            missing.append(
+                f"Usual {metric}: unavailable"
+            )
 
     for day, checkin in sorted(by_date.items()):
         for metric in METRICS:
             if checkin.get(metric) is None:
-                missing.append(f"{day}: {metric} not reported")
+                missing.append(
+                    f"{day}: {metric} not reported"
+                )
 
     if by_date:
         first = date.fromisoformat(min(by_date))
@@ -309,7 +345,9 @@ def missing_information(patient, by_date):
         while day <= last:
 
             if day.isoformat() not in by_date:
-                missing.append(f"{day.isoformat()}: no check-in")
+                missing.append(
+                    f"{day.isoformat()}: no check-in"
+                )
 
             day += timedelta(days=1)
 
@@ -399,7 +437,8 @@ def build_message(patient, alert_id):
             '<div style="padding:12px 0;'
             'border-bottom:1px solid #e2e8f0;">'
             f'<strong>{text(day)} · {text(reason)}</strong>'
-            f'<div style="margin-top:5px;">{text(details)}</div>'
+            f'<div style="margin-top:5px;">'
+            f'{text(details)}</div>'
             '<div style="margin-top:5px;color:#475569;">'
             f'Reported text: {text(symptom_label)}</div>'
             '</div>'
@@ -505,36 +544,65 @@ def send_email(patient):
 
     alert_id = patient.get("alertId") or get_alert_id(patient)
 
-    # Keep the lock through sending and saving so two scans
-    # cannot send the same alert simultaneously.
+    # prevent duplicate emails during simultaneous scans
     with _registry_lock:
         registry = load_email_registry()
 
-        # Do not send an email for an alert already sent.
         if alert_id in registry:
-            print(f"Skipping duplicate email for {alert_id}")
+            print(
+                f"Skipping duplicate email for {alert_id}"
+            )
             return False
 
         email = build_message(patient, alert_id)
-        subject = email["Subject"]
 
-        with smtplib.SMTP(
-            "localhost", 1025, timeout=10
-        ) as server:
-            server.send_message(email)
+        # send the existing email through Mailpit's HTTP API
+        payload = {
+            "From": {
+                "Name": "Mindstride",
+                "Email": "alerts@mindstride.test"
+            },
+            "To": [{
+                "Name": "Healthcare Provider",
+                "Email": "provider@mindstride.test"
+            }],
+            "Subject": str(email["Subject"]),
+            "Text": email.get_body(("plain",)).get_content(),
+            "HTML": email.get_body(("html",)).get_content(),
+            "Tags": [patient["status"]]
+        }
 
-        message_id = None
+        request = Request(
+            f"{MAILPIT_URL}/api/v1/send",
+            data=json.dumps(payload).encode("utf-8"),
+            headers=mailpit_headers(),
+            method="POST"
+        )
 
-        for _ in range(10):
-            message_id = find_mailpit_message_id(subject)
-            if message_id:
-                break
-            time.sleep(0.2)
+        try:
+            with urlopen(request, timeout=60) as response:
+                result = json.load(response)
+
+        except HTTPError as error:
+            raise RuntimeError(
+                f"Mailpit API returned HTTP {error.code}"
+            ) from error
+
+        except URLError as error:
+            raise RuntimeError(
+                f"Could not connect to Mailpit: {error.reason}"
+            ) from error
+
+        message_id = result.get("ID") or result.get("id")
+
+        if not message_id:
+            message_id = find_mailpit_message_id(
+                str(email["Subject"])
+            )
 
         if not message_id:
             raise RuntimeError(
-                f"Email was sent but Mailpit message ID "
-                f"could not be found: {alert_id}"
+                f"Mailpit did not return a message ID: {alert_id}"
             )
 
         registry[alert_id] = message_id
@@ -546,6 +614,7 @@ def send_email(patient):
     )
 
     return True
+
 
 def main():
 
