@@ -68,54 +68,70 @@ export default function Home() {
     }
 
 
-    async function handleScan() {
-        if (!file) {
-            setError("Please select an Excel file first.");
-            return;
-        }
-
-        setLoading(true);
-        setError("");
-
-        try {
-            const result = await scanDatabase(file);
-
-            const alertIds = await sendAlertEmails(file);
-
-            const patientsWithAlertIds = result.patients.map(
-                patient => ({
-                    ...patient,
-                    alertId: alertIds[patient.id],
-                })
-            );
-
-            const aiSummaries = await generateSummary(file);
-
-            const resolvedIds = await getResolvedAlertIds();
-
-            setScanResult({
-                ...result,
-                patients: patientsWithAlertIds,
-            });
-
-            setSummaries(aiSummaries);
-            setResolvedAlertIds(resolvedIds);
-
-            setSelectedPatientId(
-                patientsWithAlertIds[0]?.id ?? ""
-            );
-
-        } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "Database scan failed."
-            );
-
-        } finally {
-            setLoading(false);
-        }
+async function handleScan() {
+    if (!file) {
+        setError("Please select an Excel file first.");
+        return;
     }
+
+    setLoading(true);
+    setError("");
+
+    try {
+        // 1. Scan the database first.
+        const result = await scanDatabase(file);
+
+        // 2. Display all patient results immediately.
+        setScanResult(result);
+        setSelectedPatientId(result.patients[0]?.id ?? "");
+
+        // The main loading indicator can stop now.
+        setLoading(false);
+
+        // 3. Generate summaries and send emails simultaneously.
+        const [emailResult, summaryResult] = await Promise.allSettled([
+            sendAlertEmails(file),
+            generateSummary(file),
+        ]);
+
+        // 4. Attach email alert IDs.
+        if (emailResult.status === "fulfilled") {
+            const alertIds = emailResult.value;
+
+            setScanResult(current => {
+                if (!current) return current;
+
+                return {
+                    ...current,
+                    patients: current.patients.map(patient => ({
+                        ...patient,
+                        alertId: alertIds[patient.id],
+                    })),
+                };
+            });
+        } else {
+            console.error("Email error:", emailResult.reason);
+            setError("Patient scan completed, but email sending failed.");
+        }
+
+        // 5. Display AI summaries when ready.
+        if (summaryResult.status === "fulfilled") {
+            setSummaries(summaryResult.value);
+        } else {
+            console.error("Summary error:", summaryResult.reason);
+            setError("Patient scan completed, but AI summaries failed.");
+        }
+
+    } catch (err) {
+        setError(
+            err instanceof Error
+                ? err.message
+                : "Database scan failed."
+        );
+    } finally {
+        setLoading(false);
+    }
+}
 
 
     function handleSelectPatient(id: string) {
