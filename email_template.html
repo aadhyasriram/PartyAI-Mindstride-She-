@@ -6,83 +6,411 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Mindstride Patient Notification</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            background: #eef2f5;
+            font-family: Arial, Helvetica, sans-serif;
+            color: #1e293b;
+            line-height: 1.5;
+        }
+
+        .email {
+            max-width: 850px;
+            margin: auto;
+            background: #ffffff;
+            border: 1px solid #dce4e8;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(
+                115deg,
+                #064e4b 0%,
+                #075e59 65%,
+                #16877e 100%
+            );
+            color: white;
+            padding: 26px 30px;
+        }
+
+        .brand {
+            font-size: 34px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+        }
+
+        .brand-subtitle {
+            color: #ccfbf1;
+            font-size: 11px;
+            letter-spacing: 2px;
+            margin-top: 3px;
+        }
+
+        .content {
+            padding: 26px 30px;
+        }
+
+        .patient-header {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .priority-box {
+            flex: 1;
+            padding: 18px 22px;
+            border-radius: 12px;
+            background: #f1f5f9;
+            background: color-mix(
+                in srgb,
+                var(--priority) 10%,
+                white
+            );
+            border-left: 5px solid var(--priority);
+            color: var(--priority);
+        }
+
+        .priority-title {
+            font-size: 30px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            line-height: 1.2;
+        }
+
+        .priority-description {
+            font-size: 11px;
+            font-weight: bold;
+            letter-spacing: 1.2px;
+            margin-top: 5px;
+        }
+
+        .patient-info {
+            flex: 1;
+            border-left: 1px solid #e2e8f0;
+            padding-left: 24px;
+        }
+
+        .patient-name {
+            font-size: 27px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .patient-date {
+            font-size: 14px;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        .summary-box {
+            background: #e8f6f4;
+            border: 1px solid #d1ebe6;
+            border-radius: 12px;
+            padding: 20px 22px;
+            margin: 20px 0;
+        }
+
+        .summary-title {
+            color: #115e59;
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 9px;
+        }
+
+        .summary-text {
+            font-size: 15px;
+            line-height: 1.7;
+            margin: 0;
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 800;
+            color: #115e59;
+            margin: 26px 0 10px;
+        }
+
+        .section-caption {
+            font-size: 12px;
+            color: #64748b;
+            margin: 0 0 12px;
+        }
+
+        .metric-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        .metric-table th {
+            padding: 10px;
+            background: #f1f5f9;
+        }
+
+        .metric-table td {
+            padding: 10px;
+        }
+
+        @supports (display: grid) {
+
+            .metric-table {
+                display: block;
+            }
+
+            .metric-table thead {
+                display: none;
+            }
+
+            .metric-table tbody {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 12px;
+                width: 100%;
+            }
+
+            .metric-table tbody tr {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                align-items: center;
+                gap: 10px;
+                padding: 16px;
+                border: 1px solid #dce4e8;
+                border-radius: 12px;
+                background: #ffffff;
+            }
+
+            .metric-table tbody td {
+                padding: 0 !important;
+                border: none !important;
+                font-size: 15px;
+            }
+
+            .metric-table tbody td:nth-child(1) {
+                grid-column: 1;
+                grid-row: 1;
+                color: #115e59;
+                font-weight: 800;
+                font-size: 17px;
+            }
+
+            .metric-table tbody tr:nth-child(1)
+            td:nth-child(1)::before {
+                content: "☺ ";
+            }
+
+            .metric-table tbody tr:nth-child(2)
+            td:nth-child(1)::before {
+                content: "ϟ ";
+            }
+
+            .metric-table tbody tr:nth-child(3)
+            td:nth-child(1)::before {
+                content: "☾ ";
+            }
+
+            .metric-table tbody td:nth-child(2) {
+                grid-column: 1;
+                grid-row: 2;
+                white-space: nowrap;
+                font-weight: bold;
+            }
+
+            .metric-table tbody td:nth-child(3) {
+                grid-column: 2;
+                grid-row: 2;
+                white-space: nowrap;
+                font-weight: bold;
+            }
+
+            .metric-table tbody td:nth-child(3)::before {
+                content: "→ ";
+                color: #64748b;
+            }
+
+            .metric-table tbody td:nth-child(4) {
+                grid-column: 2;
+                grid-row: 1;
+                justify-self: end;
+                background: #f1f5f9;
+                padding: 5px 9px !important;
+                border-radius: 7px;
+                font-size: 13px;
+                white-space: nowrap;
+            }
+        }
+
+        .alert-reason {
+            font-size: 13px;
+            color: #64748b;
+            margin: 0 0 12px;
+        }
+
+        .alert-events {
+            border-left: 3px solid var(--priority);
+            padding-left: 18px;
+            margin-bottom: 24px;
+            font-size: 14px;
+        }
+
+        .latest-box {
+            background: #f0f5f6;
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-top: 24px;
+        }
+
+        .latest-title {
+            color: #115e59;
+            font-size: 17px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .missing-box {
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            padding: 14px 18px;
+            border-radius: 10px;
+            margin-top: 16px;
+            font-size: 13px;
+            color: #475569;
+        }
+
+        .missing-title {
+            color: #334155;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 8px;
+            }
+
+            .content {
+                padding: 18px;
+            }
+
+            .patient-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 14px;
+            }
+
+            .patient-info {
+                border-left: none;
+                padding-left: 0;
+            }
+
+            .metric-table tbody {
+                grid-template-columns: 1fr;
+            }
+
+            .priority-title {
+                font-size: 25px;
+            }
+        }
+    </style>
 </head>
 
-<body style="margin:0;padding:20px;background:#eef2f6;font-family:Arial,sans-serif;color:#1e293b;line-height:1.6;">
+<body>
 
-<div style="max-width:640px;margin:auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;">
+<div class="email" style="--priority: $priority_color;">
 
-    <div style="background:#115e59;color:white;padding:26px;">
+    <div class="header">
 
-        <h1 style="margin:0;font-size:30px;letter-spacing:-1px;">
+        <div class="brand">
             Mindstride
-        </h1>
+        </div>
 
-        <p style="margin:5px 0 0;color:#ccfbf1;font-size:11px;letter-spacing:1.5px;">
+        <div class="brand-subtitle">
             CARE TEAM | PATIENT MONITORING
-        </p>
+        </div>
 
     </div>
 
-    <div style="background:$priority_color;color:white;padding:13px 26px;font-size:14px;font-weight:bold;letter-spacing:0.5px;">
+    <div class="content">
 
-        &#9679; $priority | $message_label
+        <div class="patient-header">
 
-    </div>
+            <div class="priority-box"
+                 style="color: $priority_color;
+                        border-left-color: $priority_color;">
 
-    <div style="padding:24px;">
+                <div class="priority-title">
+                    &#9679; $priority
+                </div>
 
-        <h1 style="margin:0 0 6px;">
-            $patient_id
-        </h1>
+                <div class="priority-description">
+                    $message_label
+                </div>
 
-        <p style="color:#64748b;margin-top:0;">
-            Latest check-in: $latest_day
-        </p>
+            </div>
 
-        <p>Hello Healthcare Provider,</p>
+            <div class="patient-info">
+
+                <div class="patient-name">
+                    Patient: $patient_id
+                </div>
+
+                <div class="patient-date">
+                    Latest check-in: $latest_day
+                </div>
+
+            </div>
+
+        </div>
 
         $follow_up
 
-        <div style="background:#f0fdfa;border-left:4px solid #115e59;padding:15px;margin:16px 0;">
+        <div class="summary-box">
 
-            <strong>$summary_heading</strong>
+            <div class="summary-title">
+                &#10022; $summary_heading
+            </div>
 
-            <p style="line-height:1.5;margin-bottom:0;">
+            <p class="summary-text">
                 $summary
             </p>
 
         </div>
 
-        <h2 style="font-size:18px;">
-            $reason_heading
+        <h2 class="section-title">
+            Latest patient measurements
         </h2>
 
-        <p style="color:#475569;font-size:14px;">
-            $alert_reason
+        <p class="section-caption">
+            $latest_day | Usual baseline &#8594; Latest reported value
         </p>
 
-        $alert_events
-
-        <h2 style="font-size:18px;margin-top:24px;">
-            Latest check-in | $latest_day
-        </h2>
-
-        <p style="color:#64748b;font-size:13px;">
-            These values may differ from those on the alert dates.
-        </p>
-
-        <table style="width:100%;border-collapse:collapse;text-align:left;font-size:14px;">
+        <table class="metric-table">
 
             <thead>
 
-                <tr style="background:#f1f5f9;">
-
-                    <th style="padding:10px;">Metric</th>
+                <tr>
+                    <th>Metric</th>
                     <th>Usual</th>
                     <th>Latest</th>
                     <th>Change</th>
-
                 </tr>
 
             </thead>
@@ -95,26 +423,56 @@
 
         </table>
 
-        <p>
-            <strong>Latest reported symptom text:</strong>
-            $latest_symptoms
+        <p class="section-caption" style="margin-top:10px;">
+            Latest measurements may differ from those recorded
+            on the original alert dates.
         </p>
 
-        <div style="background:#f8fafc;padding:12px;border-radius:6px;margin:18px 0;">
+        <h2 class="section-title">
+            $reason_heading
+        </h2>
 
-            <strong>Missing information</strong>
+        <p class="alert-reason">
+            $alert_reason
+        </p>
 
-            <p style="font-size:13px;color:#475569;">
-                $missing_fields
-            </p>
+        <div class="alert-events">
+
+            $alert_events
 
         </div>
 
-        <hr style="border:0;border-top:1px solid #e2e8f0;">
+        <div class="latest-box">
 
-        <p style="font-size:11px;color:#64748b;">
-            $disclaimer
-        </p>
+            <div class="latest-title">
+                &#128197; Latest check-in | $latest_day
+            </div>
+
+            <div style="font-size:14px;">
+
+                <strong>Reported symptom text:</strong>
+
+                $latest_symptoms
+
+            </div>
+
+        </div>
+
+        <div class="missing-box">
+
+            <div class="missing-title">
+                Missing information
+            </div>
+
+            $missing_fields
+
+        </div>
+
+    </div>
+
+    <div class="footer">
+
+        $disclaimer
 
     </div>
 
