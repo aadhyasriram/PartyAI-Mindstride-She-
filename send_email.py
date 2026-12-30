@@ -103,8 +103,6 @@ def resolve_email(alert_id):
         if not deleted:
             raise RuntimeError("Mailpit did not confirm email deletion.")
 
-        del registry[alert_id]
-        save_email_registry(registry)
 
     return True
 
@@ -502,34 +500,44 @@ def build_message(patient, alert_id):
 
 
 def send_email(patient):
-
     if patient["status"] not in SEND_STATUSES:
         return False
+
     alert_id = patient.get("alertId") or get_alert_id(patient)
 
-    email = build_message(patient, alert_id)
-    subject = email["Subject"]
-
-    with smtplib.SMTP(
-        "localhost", 1025, timeout=10
-    ) as server:
-
-        server.send_message(email)
-    message_id = None
-
-    for _ in range(10):
-        message_id= find_mailpit_message_id(subject)
-        if message_id:
-            break
-        time.sleep(0.2)
-
-    if not message_id:
-        raise RuntimeError(
-            f"Email was sent but Mailpit message ID could not be found: {alert_id}"
-        )
+    # Keep the lock through sending and saving so two scans
+    # cannot send the same alert simultaneously.
     with _registry_lock:
         registry = load_email_registry()
-        registry[alert_id]= message_id
+
+        # Do not send an email for an alert already sent.
+        if alert_id in registry:
+            print(f"Skipping duplicate email for {alert_id}")
+            return False
+
+        email = build_message(patient, alert_id)
+        subject = email["Subject"]
+
+        with smtplib.SMTP(
+            "localhost", 1025, timeout=10
+        ) as server:
+            server.send_message(email)
+
+        message_id = None
+
+        for _ in range(10):
+            message_id = find_mailpit_message_id(subject)
+            if message_id:
+                break
+            time.sleep(0.2)
+
+        if not message_id:
+            raise RuntimeError(
+                f"Email was sent but Mailpit message ID "
+                f"could not be found: {alert_id}"
+            )
+
+        registry[alert_id] = message_id
         save_email_registry(registry)
 
     print(
@@ -538,7 +546,6 @@ def send_email(patient):
     )
 
     return True
-
 
 def main():
 
