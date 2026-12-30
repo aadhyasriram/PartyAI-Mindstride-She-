@@ -1,4 +1,5 @@
-
+import os
+from ai_summary import generate_ai_summary
 import argparse
 import json
 import re
@@ -149,6 +150,7 @@ def comparison_rows(baseline, checkin):
     return "".join(rows)
 
 
+
 def make_summary(patient, by_date):
     baseline = patient["baseline"]
     sentences = []
@@ -178,11 +180,19 @@ def make_summary(patient, by_date):
         else:
             sentences.append(f"On {day}: {reason}.")
 
+    if (
+        sentences
+        and patient["status"] in {"High", "Emergency"}
+        and os.getenv("GEMINI_DEMO") == "1"
+    ):
+        return generate_ai_summary(sentences)
+
     return (
         " ".join(sentences)
         or patient["alertReason"]
         or "No alert reason provided."
     )
+
 
 
 def missing_information(patient, by_date):
