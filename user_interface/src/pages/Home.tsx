@@ -4,7 +4,7 @@ import type { ChangeEvent } from "react";
 import PatientPriorityList from "../components/PatientPriorityList";
 import PatientGraph from "../components/PatientGraph";
 import type { Patient, ScanResponse } from "../types";
-import { scanDatabase } from "../service/api";
+import { scanDatabase, generateSummary} from "../service/api";
 
 import "../styles.css";
 export default function Home() {
@@ -48,6 +48,13 @@ export default function Home() {
         try {
             const result = await scanDatabase(file);
 
+            const patientsWithSummaries = await Promise.all(
+                result.patients.map(async(patient)=> ({
+                    ...patient,
+                    summary: await AI_summary([patient.alertReason])
+                }))
+            )
+
             setScanResult(result);
             setSelectedPatientId(result.patients[0]?.id ?? "");
             setResolvedPatientIds([]);
@@ -59,6 +66,16 @@ export default function Home() {
             setLoading(false);
         }
     }
+
+    async function AI_summary(facts: string[], symptoms: string[] = []) {
+    try {
+        const summary = await generateSummary(facts, symptoms);
+        return summary;
+    } catch (error) {
+        console.error("AI summary failed:", error);
+        return "Summary unavailable.";
+    }
+}
 
     function handleSelectPatient(id: string) {
         setSelectedPatientId(id);

@@ -38,3 +38,22 @@ export async function scanDatabase(file: File): Promise<ScanResponse> {
     }
 }
 
+export async function generateSummary(
+    facts: string[],
+    symptoms: string[] = []
+): Promise<string> {
+    const response = await fetch(`${API_URL}/api/generate-summary`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ facts, symptoms }),
+    });
+
+    if (!response.ok) {
+        throw new Error("Failed to generate summary");
+    }
+
+    const data = await response.json();
+    return data.summary;
+}

@@ -13,6 +13,7 @@ export type Patient = {
     id: string;
     lastCheckIn: string;
     status: "Emergency" | "High" | "No alert" | "Incomplete";
+    summary: string;
 
     baseline: {
         mood: number | null;
