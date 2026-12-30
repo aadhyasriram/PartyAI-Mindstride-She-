@@ -4,87 +4,118 @@ import type { ChangeEvent } from "react";
 import PatientPriorityList from "../components/PatientPriorityList";
 import PatientGraph from "../components/PatientGraph";
 import type { Patient, ScanResponse } from "../types";
-import { scanDatabase, generateSummary, resolveAlert, sendAlertEmails} from "../service/api";
+
+import {
+    scanDatabase,
+    generateSummary,
+    resolveAlert,
+    sendAlertEmails,
+    getResolvedAlertIds
+} from "../service/api";
 
 import "../styles.css";
+
+
 export default function Home() {
     const [file, setFile] = useState<File | null>(null);
-    const [scanResult, setScanResult] = useState<ScanResponse | null>(null);
+
+    const [scanResult, setScanResult] =
+        useState<ScanResponse | null>(null);
 
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
-    const [summaries, setSummaries] = useState<Record<string, string>>({});
 
-    const [selectedPatientId, setSelectedPatientId] = useState("");
+    const [error, setError] = useState("");
+
+    const [summaries, setSummaries] =
+        useState<Record<string, string>>({});
+
+    const [selectedPatientId, setSelectedPatientId] =
+        useState("");
 
     const [resolvedAlertIds, setResolvedAlertIds] =
         useState<string[]>([]);
 
     const graphRef = useRef<HTMLDivElement>(null);
+
     const priorityListRef = useRef<HTMLDivElement>(null);
 
-    const patients : Patient[] = scanResult?.patients ?? [];
+    const patients: Patient[] = scanResult?.patients ?? [];
 
     const activeAlerts = patients.filter(
         p =>
             (p.status === "Emergency" || p.status === "High") &&
             (!p.alertId || !resolvedAlertIds.includes(p.alertId))
     ).length;
-    const resolveCount = resolvedAlertIds.length;
 
-    const incompleteCount = patients.filter( (p)=> p.status === "Incomplete").length;
-    
-    function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const resolveCount = patients.filter(
+        p =>
+            p.alertId &&
+            resolvedAlertIds.includes(p.alertId)
+    ).length;
+
+    const incompleteCount = patients.filter(
+        p => p.status === "Incomplete"
+    ).length;
+
+
+    function handleFileChange(
+        e: ChangeEvent<HTMLInputElement>
+    ) {
         const selectedFile = e.target.files?.[0] ?? null;
+
         setFile(selectedFile);
         setError("");
     }
 
-    
-async function handleScan() {
-    if (!file) {
-        setError("Please select an Excel file first.");
-        return;
+
+    async function handleScan() {
+        if (!file) {
+            setError("Please select an Excel file first.");
+            return;
+        }
+
+        setLoading(true);
+        setError("");
+
+        try {
+            const result = await scanDatabase(file);
+
+            const alertIds = await sendAlertEmails(file);
+
+            const patientsWithAlertIds = result.patients.map(
+                patient => ({
+                    ...patient,
+                    alertId: alertIds[patient.id],
+                })
+            );
+
+            const aiSummaries = await generateSummary(file);
+
+            const resolvedIds = await getResolvedAlertIds();
+
+            setScanResult({
+                ...result,
+                patients: patientsWithAlertIds,
+            });
+
+            setSummaries(aiSummaries);
+            setResolvedAlertIds(resolvedIds);
+
+            setSelectedPatientId(
+                patientsWithAlertIds[0]?.id ?? ""
+            );
+
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Database scan failed."
+            );
+
+        } finally {
+            setLoading(false);
+        }
     }
-
-    setLoading(true);
-    setError("");
-
-    try {
-        const result = await scanDatabase(file);
-
-        // B sends the emails and returns the alert IDs.
-        const alertIds = await sendAlertEmails(file);
-
-        // Attach B's alert IDs to A's patient records.
-        const patientsWithAlertIds = result.patients.map(patient => ({
-            ...patient,
-            alertId: alertIds[patient.id],
-        }));
-
-        const aiSummaries = await generateSummary(file);
-
-        setScanResult({
-            ...result,
-            patients: patientsWithAlertIds,
-        });
-
-        setSummaries(aiSummaries);
-        setSelectedPatientId(patientsWithAlertIds[0]?.id ?? "");
-        
-
-    } catch (err) {
-        setError(
-            err instanceof Error
-                ? err.message
-                : "Database scan failed."
-        );
-    } finally {
-        setLoading(false);
-    }
-}
-
-
 
 
     function handleSelectPatient(id: string) {
@@ -98,54 +129,71 @@ async function handleScan() {
         }, 50);
     }
 
-async function handleResolvePatient(alertId: string) {
-    if (resolvedAlertIds.includes(alertId)) {
-        return;
+
+    async function handleResolvePatient(alertId: string) {
+        if (resolvedAlertIds.includes(alertId) || loading) {
+            return;
+        }
+
+        setError("");
+
+        try {
+            await resolveAlert(alertId);
+
+            setResolvedAlertIds(previous =>
+                [...new Set([...previous, alertId])]
+            );
+
+            const resolvedIds = await getResolvedAlertIds();
+
+            setResolvedAlertIds(resolvedIds);
+
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Could not resolve alert."
+            );
+        }
     }
 
-    try {
-        await resolveAlert(alertId);
-
-        // Only update the dashboard after B confirms deletion.
-        setResolvedAlertIds(previous => [...previous, alertId]);
-
-    } catch (err) {
-        setError(
-            err instanceof Error
-                ? err.message
-                : "Could not resolve alert."
-        );
-    }
-}
 
     function handleResolveFromGraph() {
-    if (!selectedPatient?.alertId) {
-        setError("No alert ID found for this patient.");
-        return;
+        if (!selectedPatient?.alertId) {
+            setError("No alert ID found for this patient.");
+            return;
+        }
+
+        handleResolvePatient(selectedPatient.alertId);
+
+        priorityListRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+        });
     }
-    handleResolvePatient(selectedPatient.alertId);
-
-    priorityListRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-    });
-}
-const selectedPatient = patients.find((p)=>p.id === selectedPatientId);
-
-const selectedPatientResolved =
-    !!selectedPatient?.alertId &&
-    resolvedAlertIds.includes(selectedPatient.alertId);
 
 
-return (
-    <main className="dashboard">
+    const selectedPatient = patients.find(
+        p => p.id === selectedPatientId
+    );
+
+    const selectedPatientResolved =
+        !!selectedPatient?.alertId &&
+        resolvedAlertIds.includes(selectedPatient.alertId);
+
+
+    return (
+        <main className="dashboard">
+
             {/* HEADER */}
+
             <header className="dashboard-header">
                 <div>
                     <div className="brand">
                         <div className="brand-icon">M</div>
                         <span>Mindstride</span>
                     </div>
+
                     <p className="header-subtitle">
                         Healthcare Provider Dashboard
                     </p>
@@ -157,11 +205,15 @@ return (
                 </div>
             </header>
 
+
             {/* PAGE INTRODUCTION */}
+
             <section className="page-intro">
                 <div>
                     <p className="eyebrow">OVERVIEW</p>
+
                     <h1>Patient Monitoring</h1>
+
                     <p className="muted">
                         Monitor patient check-ins, identify alerts, and
                         review changes over time.
@@ -169,12 +221,16 @@ return (
                 </div>
             </section>
 
+
             {/* DATABASE UPLOAD */}
+
             <section className="scan-panel">
                 <div className="scan-info">
                     <div className="section-icon">↥</div>
+
                     <div>
                         <h2>Scan Patient Database</h2>
+
                         <p className="muted">
                             Upload an Excel file to analyze patient check-ins.
                         </p>
@@ -188,6 +244,7 @@ return (
                             accept=".xlsx,.xls"
                             onChange={handleFileChange}
                         />
+
                         <span>Choose Excel file</span>
                     </label>
 
@@ -212,10 +269,13 @@ return (
                 )}
             </section>
 
+
             {/* DASHBOARD CONTENT */}
+
             {scanResult && (
                 <>
                     <section className="stats-grid">
+
                         <div className="stat-card">
                             <p>Total Patients</p>
                             <h2>{patients.length}</h2>
@@ -239,18 +299,25 @@ return (
                             <h2>{incompleteCount}</h2>
                             <span>Incomplete check-ins</span>
                         </div>
+
                     </section>
+
 
                     <div className="scan-success">
                         <span className="success-dot" />
                         Successfully scanned {patients.length} patients
                     </div>
 
+
                     {/* PATIENT PRIORITIES */}
-                    <div ref={priorityListRef} className="content-section">
+
+                    <div
+                        ref={priorityListRef}
+                        className="content-section"
+                    >
                         <PatientPriorityList
                             patients={patients}
-                            summaries= {summaries}
+                            summaries={summaries}
                             selectedPatientId={selectedPatientId}
                             onSelectPatient={handleSelectPatient}
                             resolvedAlertIds={resolvedAlertIds}
@@ -258,7 +325,9 @@ return (
                         />
                     </div>
 
+
                     {/* PATIENT GRAPH */}
+
                     {selectedPatient && (
                         <section
                             ref={graphRef}
@@ -266,8 +335,12 @@ return (
                         >
                             <div className="graph-panel-header">
                                 <div>
-                                    <p className="eyebrow">PATIENT DETAILS</p>
+                                    <p className="eyebrow">
+                                        PATIENT DETAILS
+                                    </p>
+
                                     <h2>Patient Progression</h2>
+
                                     <p className="muted">
                                         Review check-in trends and changes for{" "}
                                         {selectedPatient.id}.
@@ -283,6 +356,7 @@ return (
                                     }
                                     onClick={handleResolveFromGraph}
                                     disabled={
+                                        loading ||
                                         selectedPatient.status === "No alert" ||
                                         selectedPatientResolved ||
                                         !selectedPatient.alertId
@@ -292,11 +366,12 @@ return (
                                         ? "Resolved"
                                         : "Resolve Alert"}
                                 </button>
+
                             </div>
 
                             <PatientGraph
                                 patients={patients}
-                                summaries = {summaries}
+                                summaries={summaries}
                                 selectedPatientId={selectedPatientId}
                                 onSelectPatient={setSelectedPatientId}
                             />
@@ -305,10 +380,15 @@ return (
                 </>
             )}
 
+
+            {/* EMPTY STATE */}
+
             {!scanResult && (
                 <section className="empty-state">
                     <div className="empty-icon">▤</div>
+
                     <h2>Your dashboard is ready</h2>
+
                     <p>
                         Upload a patient database and scan it to view
                         patient priorities and check-in trends.
@@ -316,14 +396,18 @@ return (
                 </section>
             )}
 
+
             {/* FOOTER */}
+
             <footer className="dashboard-footer">
                 <p>
                     Hackathon prototype. Not a medical device. It gives no
                     medical advice and uses made-up data only.
                 </p>
+
                 <span>Mindstride · Provider Portal</span>
             </footer>
+
         </main>
     );
 }

@@ -7,3 +7,7 @@ __pycache__/
 .DS_Store
 dist/
 email_registry.json
+email_registry.json
+email_registry.json.tmp
+resolved_alerts.json
+resolved_alerts.json.tmp

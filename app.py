@@ -5,6 +5,7 @@ import json
 import pandas as pd
 from flask import Flask, jsonify, request
 from flask_cors import CORS
+from send_email import get_resolved_alert_ids
 
 from excel_parser import (
     excel_bytes_to_sqlite,
@@ -146,6 +147,7 @@ def generate_summary():
         "summary": generate_ai_summary(facts, symptoms)
     })
 
+
 @app.post("/api/resolve-alert")
 def resolve_alert():
     data = request.get_json(silent=True)
@@ -170,11 +172,21 @@ def resolve_alert():
     except ValueError as error:
         return jsonify({"error": str(error)}), 404
 
-    except Exception as error:
+    except Exception:
         app.logger.exception("Could not resolve alert")
+
         return jsonify({
-            "error": "Could not delete the email from Mailpit."
+            "error": "Could not resolve the alert."
         }), 500
-    
+
+
+@app.get("/api/resolved-alerts")
+def resolved_alerts():
+    return jsonify({
+        "status": "ok",
+        "resolvedAlertIds": get_resolved_alert_ids()
+    })
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5001, debug=True)

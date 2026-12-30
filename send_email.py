@@ -25,6 +25,7 @@ MAILPIT_USER = os.getenv("MAILPIT_USER", "")
 MAILPIT_PASSWORD = os.getenv("MAILPIT_PASSWORD", "")
 
 REGISTRY_FILE = folder / "email_registry.json"
+RESOLVED_FILE = folder / "resolved_alerts.json"
 
 _registry_lock = threading.Lock()
 
@@ -34,7 +35,6 @@ def mailpit_headers():
 
     if MAILPIT_USER and MAILPIT_PASSWORD:
         credentials = f"{MAILPIT_USER}:{MAILPIT_PASSWORD}"
-
         token = base64.b64encode(
             credentials.encode("utf-8")
         ).decode("ascii")
@@ -45,10 +45,6 @@ def mailpit_headers():
 
 
 def get_alert_id(patient):
-    """
-    Create a stable ID for this patient's current alert.
-    The same patient + same alert reason produces the same ID.
-    """
     alert_hash = hashlib.sha256(
         patient["alertReason"].encode("utf-8")
     ).hexdigest()[:12]
@@ -65,14 +61,37 @@ def load_email_registry():
 
 
 def save_email_registry(registry):
-    with open(REGISTRY_FILE, "w", encoding="utf-8") as file:
+    temporary_file = REGISTRY_FILE.with_suffix(".json.tmp")
+
+    with open(temporary_file, "w", encoding="utf-8") as file:
         json.dump(registry, file, indent=2)
+
+    temporary_file.replace(REGISTRY_FILE)
+
+
+def load_resolved_alert_ids():
+    if not RESOLVED_FILE.exists():
+        return set()
+
+    with open(RESOLVED_FILE, "r", encoding="utf-8") as file:
+        return set(json.load(file))
+
+
+def save_resolved_alert_ids(resolved):
+    temporary_file = RESOLVED_FILE.with_suffix(".json.tmp")
+
+    with open(temporary_file, "w", encoding="utf-8") as file:
+        json.dump(sorted(resolved), file, indent=2)
+
+    temporary_file.replace(RESOLVED_FILE)
+
+
+def get_resolved_alert_ids():
+    with _registry_lock:
+        return sorted(load_resolved_alert_ids())
 
 
 def find_mailpit_message_id(subject):
-    """
-    Find the Mailpit message with this exact subject.
-    """
     request = Request(
         f"{MAILPIT_URL}/api/v1/messages?limit=100",
         headers=mailpit_headers()
@@ -89,9 +108,6 @@ def find_mailpit_message_id(subject):
 
 
 def delete_mailpit_message(message_id):
-    """
-    Delete only the specified Mailpit message.
-    """
     if not message_id:
         raise ValueError("Missing Mailpit message ID")
 
@@ -109,11 +125,12 @@ def delete_mailpit_message(message_id):
 
 
 def resolve_email(alert_id):
-    """
-    Delete the email associated with an alert ID.
-    """
     with _registry_lock:
         registry = load_email_registry()
+        resolved = load_resolved_alert_ids()
+
+        if alert_id in resolved:
+            return True
 
         message_id = registry.get(alert_id)
 
@@ -126,6 +143,9 @@ def resolve_email(alert_id):
             raise RuntimeError(
                 "Mailpit did not confirm email deletion."
             )
+
+        resolved.add(alert_id)
+        save_resolved_alert_ids(resolved)
 
     return True
 
@@ -234,9 +254,7 @@ def load_patients(url=None):
             payload = json.load(file)
 
     if payload.get("status") != "ok":
-        raise ValueError(
-            "Backend did not return status ok"
-        )
+        raise ValueError("Backend did not return status ok")
 
     return payload["patients"]
 
@@ -253,7 +271,6 @@ def comparison_rows(baseline, checkin):
         color = "#475569"
 
         if usual is not None and current is not None:
-
             if (
                 metric == "pain" and current > usual
                 or metric == "mood" and current < usual
@@ -343,7 +360,6 @@ def missing_information(patient, by_date):
         day = first
 
         while day <= last:
-
             if day.isoformat() not in by_date:
                 missing.append(
                     f"{day.isoformat()}: no check-in"
@@ -358,7 +374,6 @@ def missing_information(patient, by_date):
 
 
 def build_message(patient, alert_id):
-
     by_date = {
         c["date"]: c for c in patient["checkIns"]
     }
@@ -404,7 +419,6 @@ def build_message(patient, alert_id):
     )
 
     for day, reason in ordered:
-
         checkin = by_date.get(day, {})
 
         metric = next(
@@ -544,19 +558,16 @@ def send_email(patient):
 
     alert_id = patient.get("alertId") or get_alert_id(patient)
 
-    # prevent duplicate emails during simultaneous scans
     with _registry_lock:
         registry = load_email_registry()
+        resolved = load_resolved_alert_ids()
 
-        if alert_id in registry:
-            print(
-                f"Skipping duplicate email for {alert_id}"
-            )
+        if alert_id in registry or alert_id in resolved:
+            print(f"Skipping duplicate email for {alert_id}")
             return False
 
         email = build_message(patient, alert_id)
 
-        # send the existing email through Mailpit's HTTP API
         payload = {
             "From": {
                 "Name": "Mindstride",
@@ -617,7 +628,6 @@ def send_email(patient):
 
 
 def main():
-
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
@@ -650,7 +660,6 @@ def main():
     print("PATIENT PRIORITY LIST")
 
     for patient in patients:
-
         if patient["status"] == "Incomplete":
             action = "CONFIRM"
 
