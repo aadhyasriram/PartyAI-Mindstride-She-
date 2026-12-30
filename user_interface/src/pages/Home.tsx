@@ -37,32 +37,45 @@ export default function Home() {
         setError("");
     }
 
-    async function handleScan() {
-        if (!file) {
-            setError("Please select an Excel file first.");
-            return;
-        }
+    
+async function handleScan() {
+    if (!file) {
+        setError("Please select an Excel file first.");
+        return;
+    }
 
-        setLoading(true);
-        setError("");
+    setLoading(true);
+    setError("");
+    setSummaries({});
+
+    try {
+        const result = await scanDatabase(file);
+
+        setScanResult(result);
+        setSelectedPatientId(result.patients[0]?.id ?? "");
+        setResolvedPatientIds([]);
 
         try {
-            const result = await scanDatabase(file);
-
             const aiSummaries = await generateSummary(file);
-
-            setScanResult(result);
             setSummaries(aiSummaries);
-            setSelectedPatientId(result.patients[0]?.id ?? "");
-            setResolvedPatientIds([]);
         } catch (err) {
             setError(
-                err instanceof Error ? err.message : "Database scan failed."
+                "Database scanned successfully, but AI summaries failed."
             );
-        } finally {
-            setLoading(false);
+            console.error(err);
         }
+
+    } catch (err) {
+        setError(
+            err instanceof Error
+                ? err.message
+                : "Database scan failed."
+        );
+    } finally {
+        setLoading(false);
     }
+}
+
 
 
 

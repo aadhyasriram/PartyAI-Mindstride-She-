@@ -13,7 +13,7 @@ from excel_parser import (
     get_patients_json,
 )
 
-from send_email import send_email, priority_key
+from send_email import send_email, priority_key, make_summary
 
 app = Flask(__name__)
 CORS(app)
@@ -72,47 +72,71 @@ def upload_checkins():
     finally:
         conn.close()
 
+
 @app.post("/api/generate-summary")
 def generate_summary():
     if os.getenv("GEMINI_DEMO") != "1":
         return jsonify({"error": "Demo mode disabled"}), 403
 
-    if "file" not in request.files:
-        return jsonify({"error": "No file uploaded"}), 400
+    if "file" in request.files:
+        conn = excel_bytes_to_sqlite(
+            request.files["file"].read()
+        )
 
-    excel_bytes = request.files["file"].read()
+        try:
+            patients = get_patients_json(conn)
+            summaries = []
 
-    conn = excel_bytes_to_sqlite(excel_bytes)
+            for patient in patients:
+                by_date = {
+                    c["date"]: c
+                    for c in patient["checkIns"]
+                }
 
-    try:
-        patients = get_patients_json(conn)
+                if patient["status"] == "No alert":
+                    summary = "No alert recorded."
 
-        summaries = []
+                elif patient["status"] == "Incomplete":
+                    summary = patient["alertReason"]
 
-        for patient in patients:
-            facts = patient.get("alertFacts", [])
-            symptoms = patient.get("symptoms", [])
+                else:
+                    summary = make_summary(patient, by_date)
 
-            if not facts:
                 summaries.append({
                     "id": patient["id"],
-                    "summary": "No factual alert information available."
+                    "summary": summary
                 })
-                continue
 
-            summary = generate_ai_summary(facts, symptoms)
-
-            summaries.append({
-                "id": patient["id"],
-                "summary": summary
+            return jsonify({
+                "status": "ok",
+                "summaries": summaries
             })
 
-        return jsonify({
-            "status": "ok",
-            "summaries": summaries
-        })
+        finally:
+            conn.close()
 
-    finally:
-        conn.close()
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid request"}), 400
+
+    facts = data.get("facts", [])
+    symptoms = data.get("symptoms", [])
+
+    if not isinstance(facts, list) or not facts:
+        return jsonify({"error": "Invalid facts"}), 400
+
+    if not isinstance(symptoms, list):
+        return jsonify({"error": "Invalid symptoms"}), 400
+
+    if not all(isinstance(s, str) for s in facts + symptoms):
+        return jsonify({"error": "Invalid statement"}), 400
+
+    return jsonify({
+        "status": "ok",
+        "summary": generate_ai_summary(facts, symptoms)
+    })
+
+
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5001, debug=True)
