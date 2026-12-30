@@ -4,6 +4,7 @@ import type { Patient } from "../types";
 type Props = {
     patients: Patient[];
     selectedPatientId: string;
+    summaries: Record<string, string>
     onSelectPatient: (id: string) => void;
     resolvedPatientIds: string[];
     onResolvePatient: (id: string) => void;
@@ -33,6 +34,7 @@ const statusColors: Record<Patient["status"], string> = {
 export default function PatientPriorityList({
     patients,
     selectedPatientId,
+    summaries,
     onSelectPatient,
     resolvedPatientIds,
     onResolvePatient,
@@ -109,7 +111,7 @@ export default function PatientPriorityList({
 
                                 {patient.alertReason && (
                                     <p className="patient-alert-reason">
-                                        {patient.alertReason}
+                                        {summaries[patient.id] || patient.alertReason}
                                     </p>
                                 )}
 

@@ -213,6 +213,7 @@ return (
                     <div ref={priorityListRef} className="content-section">
                         <PatientPriorityList
                             patients={patients}
+                            summaries= {summaries}
                             selectedPatientId={selectedPatientId}
                             onSelectPatient={handleSelectPatient}
                             resolvedPatientIds={resolvedPatientIds}
