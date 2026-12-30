@@ -150,56 +150,57 @@ export default function Home() {
         setError("");
     }
 
-    async function handleScan() {
-        if (!file) {
-            setError("Please select an Excel file first.");
-            return;
-        }
 
-        setLoading(true);
-        setError("");
+async function handleScan() {
+    if (!file) {
+        setError("Please select an Excel file first.");
+        return;
+    }
 
-        try {
-            const result = await scanDatabase(file, false);
+    setLoading(true);
+    setError("");
 
-            const alertIds = await sendAlertEmails(file);
-
-            const patientsWithAlertIds = result.patients.map(patient => ({
-                ...patient,
-                alertId: alertIds[patient.id] ?? patient.alertId
-            }));
-
-            const [aiSummaries, resolvedIds] = await Promise.all([
+    try {
+        const [result, alertIds, aiSummaries, resolvedIds] =
+            await Promise.all([
+                scanDatabase(file, false),
+                sendAlertEmails(file),
                 generateSummary(file),
                 getResolvedAlertIds()
             ]);
 
-            setScanResult({
-                ...result,
-                patients: patientsWithAlertIds
-            });
+        const patientsWithAlertIds = result.patients.map(patient => ({
+            ...patient,
+            alertId: alertIds[patient.id] ?? patient.alertId
+        }));
 
-            setSummaries(aiSummaries);
-            setResolvedAlertIds(resolvedIds);
+        setScanResult({
+            ...result,
+            patients: patientsWithAlertIds
+        });
 
-            setSelectedPatientId(
-                patientsWithAlertIds.find(
-                    p => p.id === selectedPatientId
-                )?.id ??
-                patientsWithAlertIds[0]?.id ??
-                ""
-            );
+        setSummaries(aiSummaries);
+        setResolvedAlertIds(resolvedIds);
 
-        } catch (err) {
-            setError(
-                err instanceof Error
-                    ? err.message
-                    : "Database scan failed."
-            );
-        } finally {
-            setLoading(false);
-        }
+        setSelectedPatientId(
+            patientsWithAlertIds.find(
+                p => p.id === selectedPatientId
+            )?.id ??
+            patientsWithAlertIds[0]?.id ??
+            ""
+        );
+
+    } catch (err) {
+        setError(
+            err instanceof Error
+                ? err.message
+                : "Database scan failed."
+        );
+    } finally {
+        setLoading(false);
     }
+}
+
 
     function handleSelectPatient(id: string) {
         setSelectedPatientId(id);
