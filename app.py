@@ -1,4 +1,6 @@
 
+import os
+from ai_summary import generate_ai_summary
 import json
 import pandas as pd
 from flask import Flask, jsonify, request
@@ -70,6 +72,31 @@ def upload_checkins():
     finally:
         conn.close()
 
+@app.post("/api/generate-summary")
+def generate_summary():
+    if os.getenv("GEMINI_DEMO") != "1":
+        return jsonify({"error": "Demo mode disabled"}), 403
+
+    data = request.get_json(silent=True) or {}
+
+    facts = data.get("facts", [])
+    symptoms = data.get("symptoms", [])
+
+    if not isinstance(facts, list) or not facts:
+        return jsonify({"error": "Invalid facts"}), 400
+
+    if not isinstance(symptoms, list):
+        return jsonify({"error": "Invalid symptoms"}), 400
+
+    if not all(isinstance(s, str) for s in facts + symptoms):
+        return jsonify({"error": "Invalid statement"}), 400
+
+    summary = generate_ai_summary(facts, symptoms)
+
+    return jsonify({
+        "status": "ok",
+        "summary": summary
+    })
 
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5001, debug=True)
