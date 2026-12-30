@@ -9,9 +9,104 @@ from email.message import EmailMessage
 from html import escape
 from pathlib import Path
 from string import Template
-from urllib.request import urlopen
+from urllib.request import urlopen, Request
+from urllib.error import HTTPError, URLError
+import hashlib
+import time
+import threading
 
 folder = Path(__file__).resolve().parent
+
+MAILPIT_URL = os.getenv("MAILPIT_URL", "http://localhost:8025")
+
+REGISTRY_FILE = folder / "email_registry.json"
+
+_registry_lock = threading.Lock()
+
+
+def get_alert_id(patient):
+    """
+    Create a stable ID for this patient's current alert.
+    The same patient + same alert reason produces the same ID.
+    """
+    alert_hash = hashlib.sha256(
+        patient["alertReason"].encode("utf-8")
+    ).hexdigest()[:12]
+
+    return f'{patient["id"]}-{alert_hash}'
+
+
+def load_email_registry():
+    if not REGISTRY_FILE.exists():
+        return {}
+
+    with open(REGISTRY_FILE, "r", encoding="utf-8") as file:
+        return json.load(file)
+
+
+def save_email_registry(registry):
+    with open(REGISTRY_FILE, "w", encoding="utf-8") as file:
+        json.dump(registry, file, indent=2)
+
+
+def find_mailpit_message_id(subject):
+    """
+    Find the Mailpit message with this exact subject.
+    """
+    url = f"{MAILPIT_URL}/api/v1/messages?limit=100"
+
+    with urlopen(url, timeout=10) as response:
+        payload = json.load(response)
+
+    for message in payload.get("messages", []):
+        if message.get("Subject") == subject:
+            return message.get("ID")
+
+    return None
+
+
+def delete_mailpit_message(message_id):
+    """
+    Delete only the specified Mailpit message.
+    """
+    url = f"{MAILPIT_URL}/api/v1/messages"
+
+    body = json.dumps({
+        "IDs": [message_id]
+    }).encode("utf-8")
+
+    request = Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="DELETE"
+    )
+
+    with urlopen(request, timeout=10) as response:
+        return response.status in (200, 204)
+
+
+def resolve_email(alert_id):
+    """
+    Delete the email associated with an alert ID.
+    """
+    with _registry_lock:
+        registry = load_email_registry()
+
+        message_id = registry.get(alert_id)
+
+        if not message_id:
+            raise ValueError("No email found for this alert.")
+
+        deleted = delete_mailpit_message(message_id)
+
+        if not deleted:
+            raise RuntimeError("Mailpit did not confirm email deletion.")
+
+        del registry[alert_id]
+        save_email_registry(registry)
+
+    return True
 
 DISCLAIMER = (
     "Hackathon prototype. Not a medical device. "
@@ -226,7 +321,7 @@ def missing_information(patient, by_date):
     )
 
 
-def build_message(patient):
+def build_message(patient, alert_id):
 
     by_date = {
         c["date"]: c for c in patient["checkIns"]
@@ -370,7 +465,8 @@ def build_message(patient):
 
     email["Subject"] = (
         f'{priority_icon} {patient["id"]} | '
-        f'{status.upper()} | {subject_label}'
+        f'{status.upper()} | {subject_label} |'
+        f'Alert ID: {alert_id}'
     )
 
     email["X-Tags"] = status
@@ -409,18 +505,36 @@ def send_email(patient):
 
     if patient["status"] not in SEND_STATUSES:
         return False
+    alert_id = patient.get("alertId") or get_alert_id(patient)
 
-    email = build_message(patient)
+    email = build_message(patient, alert_id)
+    subject = email["Subject"]
 
     with smtplib.SMTP(
         "localhost", 1025, timeout=10
     ) as server:
 
         server.send_message(email)
+    message_id = None
+
+    for _ in range(10):
+        message_id= find_mailpit_message_id(subject)
+        if message_id:
+            break
+        time.sleep(0.2)
+
+    if not message_id:
+        raise RuntimeError(
+            f"Email was sent but Mailpit message ID could not be found: {alert_id}"
+        )
+    with _registry_lock:
+        registry = load_email_registry()
+        registry[alert_id]= message_id
+        save_email_registry(registry)
 
     print(
         f'Email sent for {patient["id"]} '
-        f'({patient["status"]})'
+        f'({patient["status"]}) | Alert ID: {alert_id}'
     )
 
     return True

@@ -13,7 +13,13 @@ from excel_parser import (
     get_patients_json,
 )
 
-from send_email import send_email, priority_key, make_summary
+from send_email import (
+    send_email, 
+    priority_key, 
+    make_summary,
+    get_alert_id,
+    resolve_email,
+)
 
 app = Flask(__name__)
 CORS(app)
@@ -38,6 +44,9 @@ def upload_checkins():
         baselines = get_baselines(conn)
         alert_decisions = get_alert_decisions(conn)
         patients = get_patients_json(conn)
+
+        for patient in patients:
+            patient["alertId"] = get_alert_id(patient)
 
         emails_sent = 0
 
@@ -137,6 +146,35 @@ def generate_summary():
         "summary": generate_ai_summary(facts, symptoms)
     })
 
+@app.post("/api/resolve-alert")
+def resolve_alert():
+    data = request.get_json(silent=True)
 
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid request"}), 400
+
+    alert_id = data.get("alertId")
+
+    if not isinstance(alert_id, str) or not alert_id.strip():
+        return jsonify({"error": "Missing alertId"}), 400
+
+    try:
+        resolve_email(alert_id)
+
+        return jsonify({
+            "status": "ok",
+            "message": "Alert resolved and email deleted.",
+            "alertId": alert_id
+        })
+
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 404
+
+    except Exception as error:
+        app.logger.exception("Could not resolve alert")
+        return jsonify({
+            "error": "Could not delete the email from Mailpit."
+        }), 500
+    
 if __name__ == "__main__":
     app.run(host="127.0.0.1", port=5001, debug=True)

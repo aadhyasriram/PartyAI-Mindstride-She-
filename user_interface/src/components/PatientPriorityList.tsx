@@ -6,7 +6,7 @@ type Props = {
     selectedPatientId: string;
     summaries: Record<string, string>
     onSelectPatient: (id: string) => void;
-    resolvedPatientIds: string[];
+    resolvedAlertIds: string[];
     onResolvePatient: (id: string) => void;
 };
 
@@ -36,13 +36,13 @@ export default function PatientPriorityList({
     selectedPatientId,
     summaries,
     onSelectPatient,
-    resolvedPatientIds,
+    resolvedAlertIds,
     onResolvePatient,
 }: Props) {
 
     const sortedPatients = [...patients].sort((a, b) => {
-        const aResolved = resolvedPatientIds.includes(a.id);
-        const bResolved = resolvedPatientIds.includes(b.id);
+        const aResolved = resolvedAlertIds.includes(a.id);
+        const bResolved = resolvedAlertIds.includes(b.id);
 
         if (aResolved !== bResolved) {
             return aResolved ? 1 : -1;
@@ -69,7 +69,7 @@ export default function PatientPriorityList({
             <div className="patient-list">
                 {sortedPatients.map((patient) => {
                     const selected = patient.id === selectedPatientId;
-                    const resolved = resolvedPatientIds.includes(patient.id);
+                    const resolved = resolvedAlertIds.includes(patient.id);
 
                     return (
                         <article

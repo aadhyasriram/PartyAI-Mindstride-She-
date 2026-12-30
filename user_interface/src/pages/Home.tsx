@@ -4,7 +4,7 @@ import type { ChangeEvent } from "react";
 import PatientPriorityList from "../components/PatientPriorityList";
 import PatientGraph from "../components/PatientGraph";
 import type { Patient, ScanResponse } from "../types";
-import { scanDatabase, generateSummary} from "../service/api";
+import { scanDatabase, generateSummary, resolveAlert, sendAlertEmails} from "../service/api";
 
 import "../styles.css";
 export default function Home() {
@@ -17,7 +17,7 @@ export default function Home() {
 
     const [selectedPatientId, setSelectedPatientId] = useState("");
 
-    const [resolvedPatientIds, setResolvedPatientIds] =
+    const [resolvedAlertIds, setResolvedAlertIds] =
         useState<string[]>([]);
 
     const graphRef = useRef<HTMLDivElement>(null);
@@ -26,8 +26,11 @@ export default function Home() {
     const patients : Patient[] = scanResult?.patients ?? [];
 
     const activeAlerts = patients.filter(
-        (p) =>(p.status === "Emergency" || p.status === "High")&& !resolvedPatientIds.includes(p.id)).length;
-    const resolveCount = resolvedPatientIds.length;
+        p =>
+            (p.status === "Emergency" || p.status === "High") &&
+            (!p.alertId || !resolvedAlertIds.includes(p.alertId))
+    ).length;
+    const resolveCount = resolvedAlertIds.length;
 
     const incompleteCount = patients.filter( (p)=> p.status === "Incomplete").length;
     
@@ -46,24 +49,29 @@ async function handleScan() {
 
     setLoading(true);
     setError("");
-    setSummaries({});
 
     try {
         const result = await scanDatabase(file);
 
-        setScanResult(result);
-        setSelectedPatientId(result.patients[0]?.id ?? "");
-        setResolvedPatientIds([]);
+        // B sends the emails and returns the alert IDs.
+        const alertIds = await sendAlertEmails(file);
 
-        try {
-            const aiSummaries = await generateSummary(file);
-            setSummaries(aiSummaries);
-        } catch (err) {
-            setError(
-                "Database scanned successfully, but AI summaries failed."
-            );
-            console.error(err);
-        }
+        // Attach B's alert IDs to A's patient records.
+        const patientsWithAlertIds = result.patients.map(patient => ({
+            ...patient,
+            alertId: alertIds[patient.id],
+        }));
+
+        const aiSummaries = await generateSummary(file);
+
+        setScanResult({
+            ...result,
+            patients: patientsWithAlertIds,
+        });
+
+        setSummaries(aiSummaries);
+        setSelectedPatientId(patientsWithAlertIds[0]?.id ?? "");
+        setResolvedAlertIds([]);
 
     } catch (err) {
         setError(
@@ -90,13 +98,25 @@ async function handleScan() {
         }, 50);
     }
 
-    function handleResolvePatient(id: string) {
-        setResolvedPatientIds((previous) =>
-            previous.includes(id)
-                ? previous.filter((patientId) => patientId !== id)
-                : [...previous, id]
+async function handleResolvePatient(alertId: string) {
+    if (resolvedAlertIds.includes(alertId)) {
+        return;
+    }
+
+    try {
+        await resolveAlert(alertId);
+
+        // Only update the dashboard after B confirms deletion.
+        setResolvedAlertIds(previous => [...previous, alertId]);
+
+    } catch (err) {
+        setError(
+            err instanceof Error
+                ? err.message
+                : "Could not resolve alert."
         );
     }
+}
 
     function handleResolveFromGraph() {
     if (!selectedPatientId) return;
@@ -110,7 +130,7 @@ async function handleScan() {
 }
 const selectedPatient = patients.find((p)=>p.id === selectedPatientId);
 
-const selectedPatientResolved = selectedPatientId !== "" && resolvedPatientIds.includes(selectedPatientId);
+const selectedPatientResolved = selectedPatientId !== "" && resolvedAlertIds.includes(selectedPatientId);
 
 
 return (
@@ -229,7 +249,7 @@ return (
                             summaries= {summaries}
                             selectedPatientId={selectedPatientId}
                             onSelectPatient={handleSelectPatient}
-                            resolvedPatientIds={resolvedPatientIds}
+                            resolvedAlertIds={resolvedAlertIds}
                             onResolvePatient={handleResolvePatient}
                         />
                     </div>
