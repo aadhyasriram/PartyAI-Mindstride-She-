@@ -14,6 +14,7 @@ import type { Metric, Patient } from "../types";
 
 type Props = {
     patients: Patient[];
+    summaries: Record<string, string>;
     selectedPatientId: string;
     onSelectPatient: (id: string) => void;
 };
@@ -44,6 +45,7 @@ const metricConfig = {
 
 export default function PatientGraph({
     patients,
+    summaries,
     selectedPatientId,
     onSelectPatient,
 }: Props) {
@@ -247,54 +249,62 @@ export default function PatientGraph({
                     are displayed on a shared numeric axis.
                 </p>
             )}
-            {/* BASELINE COMPARISON */}
-            {!isSummary && config && (
-            <div style={{
-                marginTop: "25px",
-                padding: "20px",
-                background: "#f1f5f9",
-                borderRadius: "8px",
-            }}>
-                <h3>What changed?</h3>
+            {/* GEMINI SUMMARY - SUMMARY TAB ONLY */}
+            {isSummary && (
+                <div style={{
+                    marginTop: "25px",
+                    padding: "20px",
+                    background: "#f1f5f9",
+                    borderRadius: "8px",
+                }}>
+                    <h3>AI-generated Alert Explanation</h3>
 
-                <p>
-                    Usual level: <strong>
-                        {baseline !== null
-                            ? `${baseline} ${config.unit}`
-                            : "Unavailable"}
-                    </strong>
-                </p>
-
-                <p>
-                    Latest recorded level: <strong>
-                        {latest !== null
-                            ? `${latest} ${config.unit}`
-                            : "No data"}
-                    </strong>
-                </p>
-
-                <p>
-                    Difference from baseline: <strong>
-                        {difference !== null
-                            ? `${difference > 0 ? "+" : ""}${difference.toFixed(2)} ${config.unit}`
-                            : "Cannot calculate"}
-                    </strong>
-                </p>
-            </div>
+                    <p style={{
+                        lineHeight: "1.7",
+                        color: "#334155",
+                        whiteSpace: "pre-line",
+                        overflowWrap: "anywhere",
+                    }}>
+                        {summaries[patient.id] || patient.alertReason || "No summary available."}
+                    </p>
+                </div>
             )}
 
-            {/* ALERT EXPLANATION */}
-            <div style={{
-                marginTop: "20px",
-                padding: "20px",
-                border: "1px solid #ddd",
-                borderRadius: "8px",
-            }}>
-                <h3>Alert explanation</h3>
-                <p>
-                    {patient.alertReason || "No alert explanation available."}
-                </p>
-            </div>
+            {/* BASELINE COMPARISON - MOOD, PAIN, SLEEP ONLY */}
+            {!isSummary && config && (
+                <div style={{
+                    marginTop: "25px",
+                    padding: "20px",
+                    background: "#f1f5f9",
+                    borderRadius: "8px",
+                }}>
+                    <h3>What changed?</h3>
+
+                    <p>
+                        Usual level: <strong>
+                            {baseline !== null
+                                ? `${baseline} ${config.unit}`
+                                : "Unavailable"}
+                        </strong>
+                    </p>
+
+                    <p>
+                        Latest recorded level: <strong>
+                            {latest !== null
+                                ? `${latest} ${config.unit}`
+                                : "No data"}
+                        </strong>
+                    </p>
+
+                    <p>
+                        Difference from baseline: <strong>
+                            {difference !== null
+                                ? `${difference > 0 ? "+" : ""}${difference.toFixed(2)} ${config.unit}`
+                                : "Cannot calculate"}
+                        </strong>
+                    </p>
+                </div>
+            )}
 
             <p style={{
                 fontSize: "12px",

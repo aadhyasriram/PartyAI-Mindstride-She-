@@ -109,10 +109,13 @@ export default function PatientPriorityList({
                                     </span>
                                 </div>
 
-                                {patient.alertReason && (
-                                    <p className="patient-alert-reason">
-                                        {summaries[patient.id] || patient.alertReason}
-                                    </p>
+                                {(summaries[patient.id] || patient.alertReason) && (
+                                    <div className="patient-alert-reason">
+                                        <strong>AI-generated summary</strong>
+                                        <p>
+                                            {summaries[patient.id] || patient.alertReason}
+                                        </p>
+                                    </div>
                                 )}
 
                                 {selected && (

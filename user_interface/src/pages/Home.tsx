@@ -270,6 +270,7 @@ return (
 
                             <PatientGraph
                                 patients={patients}
+                                summaries = {summaries}
                                 selectedPatientId={selectedPatientId}
                                 onSelectPatient={setSelectedPatientId}
                             />
