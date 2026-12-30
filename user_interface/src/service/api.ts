@@ -7,10 +7,14 @@ const AI_API_URL = import.meta.env.VITE_AI_API_URL;
 
 
 export async function scanDatabase(
-    file: File
-): Promise<ScanResponse> {
+        file: File,
+        sendEmails?: boolean
+    ): Promise<ScanResponse> {
     const formData = new FormData();
     formData.append("file", file);
+    if (sendEmails !== undefined) {
+        formData.append("send_emails", String(sendEmails));
+    }
 
     try {
         console.log("Sending database file...");

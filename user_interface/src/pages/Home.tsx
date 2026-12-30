@@ -1,5 +1,5 @@
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import type { ChangeEvent } from "react";
 import PatientPriorityList from "../components/PatientPriorityList";
 import PatientGraph from "../components/PatientGraph";
@@ -15,29 +15,19 @@ import {
 
 import "../styles.css";
 
-
 export default function Home() {
     const [file, setFile] = useState<File | null>(null);
-
-    const [scanResult, setScanResult] =
-        useState<ScanResponse | null>(null);
-
+    const [scanResult, setScanResult] = useState<ScanResponse | null>(null);
     const [loading, setLoading] = useState(false);
-
     const [error, setError] = useState("");
-
-    const [summaries, setSummaries] =
-        useState<Record<string, string>>({});
-
-    const [selectedPatientId, setSelectedPatientId] =
-        useState("");
-
-    const [resolvedAlertIds, setResolvedAlertIds] =
-        useState<string[]>([]);
+    const [summaries, setSummaries] = useState<Record<string, string>>({});
+    const [selectedPatientId, setSelectedPatientId] = useState("");
+    const [resolvedAlertIds, setResolvedAlertIds] = useState<string[]>([]);
 
     const graphRef = useRef<HTMLDivElement>(null);
-
     const priorityListRef = useRef<HTMLDivElement>(null);
+    const demoLoaded = useRef(false);
+    const demoGraphScrolled = useRef(false);
 
     const patients: Patient[] = scanResult?.patients ?? [];
 
@@ -48,91 +38,168 @@ export default function Home() {
     ).length;
 
     const resolveCount = patients.filter(
-        p =>
-            p.alertId &&
-            resolvedAlertIds.includes(p.alertId)
+        p => p.alertId && resolvedAlertIds.includes(p.alertId)
     ).length;
 
     const incompleteCount = patients.filter(
         p => p.status === "Incomplete"
     ).length;
 
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
 
-    function handleFileChange(
-        e: ChangeEvent<HTMLInputElement>
-    ) {
+        if (params.get("demo") !== "1" || demoLoaded.current) {
+            return;
+        }
+
+        demoLoaded.current = true;
+
+        async function loadDemoDatabase() {
+            setLoading(true);
+            setError("");
+
+            try {
+                const response = await fetch(
+                    `${import.meta.env.BASE_URL}demo-patients.xlsx`
+                );
+
+                if (!response.ok) {
+                    throw new Error("Could not load demo database.");
+                }
+
+                const blob = await response.blob();
+
+                const demoFile = new File(
+                    [blob],
+                    "Project 5 sample data.xlsx",
+                    {
+                        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                    }
+                );
+
+                setFile(demoFile);
+
+                const result = await scanDatabase(demoFile, false);
+
+                const [aiSummaries, resolvedIds] = await Promise.all([
+                    generateSummary(demoFile),
+                    getResolvedAlertIds()
+                ]);
+
+                const requestedPatient = params.get("patient");
+
+                const targetPatient = result.patients.find(
+                    p => p.id === requestedPatient
+                );
+
+                setScanResult(result);
+                setSummaries(aiSummaries);
+                setResolvedAlertIds(resolvedIds);
+
+                setSelectedPatientId(
+                    targetPatient?.id ??
+                    result.patients[0]?.id ??
+                    ""
+                );
+
+                if (requestedPatient && !targetPatient) {
+                    setError("Requested patient was not found.");
+                }
+
+            } catch (err) {
+                setError(
+                    err instanceof Error
+                        ? err.message
+                        : "Could not load demo dashboard."
+                );
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        void loadDemoDatabase();
+    }, []);
+
+    useEffect(() => {
+        if (!scanResult || loading || demoGraphScrolled.current) {
+            return;
+        }
+
+        const params = new URLSearchParams(window.location.search);
+        const requestedPatient = params.get("patient");
+
+        if (
+            params.get("demo") === "1" &&
+            requestedPatient &&
+            selectedPatientId === requestedPatient &&
+            graphRef.current
+        ) {
+            demoGraphScrolled.current = true;
+
+            graphRef.current.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    }, [scanResult, selectedPatientId, loading]);
+
+    function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
         const selectedFile = e.target.files?.[0] ?? null;
 
         setFile(selectedFile);
         setError("");
     }
 
+    async function handleScan() {
+        if (!file) {
+            setError("Please select an Excel file first.");
+            return;
+        }
 
-async function handleScan() {
-    if (!file) {
-        setError("Please select an Excel file first.");
-        return;
-    }
+        setLoading(true);
+        setError("");
 
-    setLoading(true);
-    setError("");
+        try {
+            const result = await scanDatabase(file, false);
 
-    try {
-        // 1. Scan the database first.
-        const result = await scanDatabase(file);
+            const alertIds = await sendAlertEmails(file);
 
-        // 2. Display all patient results immediately.
-        setScanResult(result);
-        setSelectedPatientId(result.patients[0]?.id ?? "");
+            const patientsWithAlertIds = result.patients.map(patient => ({
+                ...patient,
+                alertId: alertIds[patient.id] ?? patient.alertId
+            }));
 
-        // The main loading indicator can stop now.
-        setLoading(false);
+            const [aiSummaries, resolvedIds] = await Promise.all([
+                generateSummary(file),
+                getResolvedAlertIds()
+            ]);
 
-        // 3. Generate summaries and send emails simultaneously.
-        const [emailResult, summaryResult] = await Promise.allSettled([
-            sendAlertEmails(file),
-            generateSummary(file),
-        ]);
-
-        // 4. Attach email alert IDs.
-        if (emailResult.status === "fulfilled") {
-            const alertIds = emailResult.value;
-
-            setScanResult(current => {
-                if (!current) return current;
-
-                return {
-                    ...current,
-                    patients: current.patients.map(patient => ({
-                        ...patient,
-                        alertId: alertIds[patient.id],
-                    })),
-                };
+            setScanResult({
+                ...result,
+                patients: patientsWithAlertIds
             });
-        } else {
-            console.error("Email error:", emailResult.reason);
-            setError("Patient scan completed, but email sending failed.");
-        }
 
-        // 5. Display AI summaries when ready.
-        if (summaryResult.status === "fulfilled") {
-            setSummaries(summaryResult.value);
-        } else {
-            console.error("Summary error:", summaryResult.reason);
-            setError("Patient scan completed, but AI summaries failed.");
-        }
+            setSummaries(aiSummaries);
+            setResolvedAlertIds(resolvedIds);
 
-    } catch (err) {
-        setError(
-            err instanceof Error
-                ? err.message
-                : "Database scan failed."
-        );
-    } finally {
-        setLoading(false);
+            setSelectedPatientId(
+                patientsWithAlertIds.find(
+                    p => p.id === selectedPatientId
+                )?.id ??
+                patientsWithAlertIds[0]?.id ??
+                ""
+            );
+
+        } catch (err) {
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : "Database scan failed."
+            );
+        } finally {
+            setLoading(false);
+        }
     }
-}
-
 
     function handleSelectPatient(id: string) {
         setSelectedPatientId(id);
@@ -140,11 +207,10 @@ async function handleScan() {
         setTimeout(() => {
             graphRef.current?.scrollIntoView({
                 behavior: "smooth",
-                block: "start",
+                block: "start"
             });
         }, 50);
     }
-
 
     async function handleResolvePatient(alertId: string) {
         if (resolvedAlertIds.includes(alertId) || loading) {
@@ -156,9 +222,9 @@ async function handleScan() {
         try {
             await resolveAlert(alertId);
 
-            setResolvedAlertIds(previous =>
-                [...new Set([...previous, alertId])]
-            );
+            setResolvedAlertIds(previous => [
+                ...new Set([...previous, alertId])
+            ]);
 
             const resolvedIds = await getResolvedAlertIds();
 
@@ -173,21 +239,19 @@ async function handleScan() {
         }
     }
 
-
-    function handleResolveFromGraph() {
+    async function handleResolveFromGraph() {
         if (!selectedPatient?.alertId) {
             setError("No alert ID found for this patient.");
             return;
         }
 
-        handleResolvePatient(selectedPatient.alertId);
+        await handleResolvePatient(selectedPatient.alertId);
 
         priorityListRef.current?.scrollIntoView({
             behavior: "smooth",
-            block: "start",
+            block: "start"
         });
     }
-
 
     const selectedPatient = patients.find(
         p => p.id === selectedPatientId
@@ -197,11 +261,8 @@ async function handleScan() {
         !!selectedPatient?.alertId &&
         resolvedAlertIds.includes(selectedPatient.alertId);
 
-
     return (
         <main className="dashboard">
-
-            {/* HEADER */}
 
             <header className="dashboard-header">
                 <div>
@@ -221,9 +282,6 @@ async function handleScan() {
                 </div>
             </header>
 
-
-            {/* PAGE INTRODUCTION */}
-
             <section className="page-intro">
                 <div>
                     <p className="eyebrow">OVERVIEW</p>
@@ -231,14 +289,11 @@ async function handleScan() {
                     <h1>Patient Monitoring</h1>
 
                     <p className="muted">
-                        Monitor patient check-ins, identify alerts, and
-                        review changes over time.
+                        Monitor patient check-ins, identify alerts,
+                        and review changes over time.
                     </p>
                 </div>
             </section>
-
-
-            {/* DATABASE UPLOAD */}
 
             <section className="scan-panel">
                 <div className="scan-info">
@@ -259,6 +314,7 @@ async function handleScan() {
                             type="file"
                             accept=".xlsx,.xls"
                             onChange={handleFileChange}
+                            disabled={loading}
                         />
 
                         <span>Choose Excel file</span>
@@ -280,18 +336,22 @@ async function handleScan() {
                     </p>
                 )}
 
+                {loading && (
+                    <p className="muted">
+                        Analyzing patient database...
+                    </p>
+                )}
+
                 {error && (
-                    <p className="error-message">{error}</p>
+                    <p className="error-message">
+                        {error}
+                    </p>
                 )}
             </section>
-
-
-            {/* DASHBOARD CONTENT */}
 
             {scanResult && (
                 <>
                     <section className="stats-grid">
-
                         <div className="stat-card">
                             <p>Total Patients</p>
                             <h2>{patients.length}</h2>
@@ -315,17 +375,13 @@ async function handleScan() {
                             <h2>{incompleteCount}</h2>
                             <span>Incomplete check-ins</span>
                         </div>
-
                     </section>
-
 
                     <div className="scan-success">
                         <span className="success-dot" />
+
                         Successfully scanned {patients.length} patients
                     </div>
-
-
-                    {/* PATIENT PRIORITIES */}
 
                     <div
                         ref={priorityListRef}
@@ -340,9 +396,6 @@ async function handleScan() {
                             onResolvePatient={handleResolvePatient}
                         />
                     </div>
-
-
-                    {/* PATIENT GRAPH */}
 
                     {selectedPatient && (
                         <section
@@ -382,7 +435,6 @@ async function handleScan() {
                                         ? "Resolved"
                                         : "Resolve Alert"}
                                 </button>
-
                             </div>
 
                             <PatientGraph
@@ -396,29 +448,28 @@ async function handleScan() {
                 </>
             )}
 
-
-            {/* EMPTY STATE */}
-
             {!scanResult && (
                 <section className="empty-state">
                     <div className="empty-icon">▤</div>
 
-                    <h2>Your dashboard is ready</h2>
+                    <h2>
+                        {loading
+                            ? "Loading patient database..."
+                            : "Your dashboard is ready"}
+                    </h2>
 
                     <p>
-                        Upload a patient database and scan it to view
-                        patient priorities and check-in trends.
+                        {loading
+                            ? "Analyzing patient check-ins and generating summaries."
+                            : "Upload a patient database and scan it to view patient priorities and check-in trends."}
                     </p>
                 </section>
             )}
 
-
-            {/* FOOTER */}
-
             <footer className="dashboard-footer">
                 <p>
-                    Hackathon prototype. Not a medical device. It gives no
-                    medical advice and uses made-up data only.
+                    Hackathon prototype. Not a medical device.
+                    It gives no medical advice and uses made-up data only.
                 </p>
 
                 <span>Mindstride · Provider Portal</span>
