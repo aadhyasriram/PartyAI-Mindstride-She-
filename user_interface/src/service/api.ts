@@ -1,8 +1,8 @@
 
 import type { ScanResponse } from "../types";
 
-const API_URL = "http://127.0.0.1:5001";
-const AI_API_URL = API_URL;
+const API_URL = import.meta.env.VITE_API_URL;
+const AI_API_URL = import.meta.env.VITE_AI_API_URL;
 
 
 export async function scanDatabase(file: File): Promise<ScanResponse> {
