@@ -8,7 +8,6 @@ const AI_API_URL = API_URL;
 export async function scanDatabase(file: File): Promise<ScanResponse> {
         const formData = new FormData();
         formData.append("file", file);
-        formData.append("send_emails", "true");
 
     try {
         console.log("Sending database file...");
